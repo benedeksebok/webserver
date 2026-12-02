@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Szerver Státusz</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@600;700&display=swap');
+
+    :root {
+      --sky-top: #fef9d7;
+      --sky-bottom: #fde68a;
+      --hill-far: #d9eab3;
+      --hill-mid: #bddc84;
+      --hill-near: #9ec863;
+      --card-bg: rgba(255, 253, 240, 0.78);
+      --card-border: rgba(255, 255, 255, 0.85);
+      --text-color: #5c4918;
+      --accent: #eab308;
+      --accent-glow: rgba(234, 179, 8, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(180deg, var(--sky-top) 0%, #fef3c7 55%, var(--sky-bottom) 100%);
+      font-family: 'Quicksand', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text-color);
+      padding: 1.5rem;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Meleg pasztell napfény */
+    .sun {
+      position: absolute;
+      top: 10%;
+      right: 14%;
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fffbeb 25%, #fde047 70%, rgba(253, 224, 71, 0) 100%);
+      box-shadow: 0 0 80px 30px rgba(253, 224, 71, 0.45);
+      pointer-events: none;
+      animation: sunGlow 6s ease-in-out infinite alternate;
+    }
+
+    /* Rétegzett dombos mező háttér */
+    .meadow {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Középső üveghatású pasztellsárga kártya */
+    .card {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 1.15rem;
+      padding: 2rem 2.85rem;
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 2px solid var(--card-border);
+      border-radius: 26px;
+      box-shadow:
+        0 20px 45px -10px rgba(133, 100, 20, 0.16),
+        0 4px 16px rgba(253, 224, 71, 0.25),
+        inset 0 2px 4px rgba(255, 255, 255, 0.9);
+      animation: floatIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .status-dot {
+      position: relative;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fef08a, var(--accent));
+      box-shadow: 0 0 14px var(--accent-glow);
+      flex-shrink: 0;
+    }
+
+    .status-dot::after {
+      content: "";
+      position: absolute;
+      inset: -5px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      opacity: 0;
+      animation: pulse 2.4s infinite ease-out;
+    }
+
+    h1 {
+      font-size: clamp(1.4rem, 3.8vw, 2.1rem);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-color);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+      line-height: 1.25;
+    }
+
+    @keyframes pulse {
+      0% {
+        transform: scale(0.85);
+        opacity: 0.85;
+      }
+      100% {
+        transform: scale(2.15);
+        opacity: 0;
+      }
+    }
+
+    @keyframes floatIn {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes sunGlow {
+      from {
+        transform: scale(1);
+        opacity: 0.9;
+      }
+      to {
+        transform: scale(1.06);
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="sun" aria-hidden="true"></div>
+
+  <svg class="meadow" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+    <!-- Távoli pasztell domb -->
+    <path fill="#e3efbf" d="M0,560 C340,470 680,620 1060,510 C1240,460 1360,490 1440,520 L1440,900 L0,900 Z" />
+    
+    <!-- Középső domb -->
+    <path fill="#cbe299" d="M0,640 C420,710 780,530 1220,620 C1340,645 1400,630 1440,615 L1440,900 L0,900 Z" />
+    
+    <!-- Előtérben lévő mező -->
+    <path fill="#b2d374" d="M0,720 C360,660 880,780 1440,685 L1440,900 L0,900 Z" />
+
+    <!-- Apró vadvirágok a mezőn -->
+    <g fill="#fffbeb" opacity="0.9">
+      <circle cx="180" cy="765" r="4" />
+      <circle cx="245" cy="795" r="3.5" />
+      <circle cx="430" cy="745" r="4.5" />
+      <circle cx="620" cy="810" r="4" />
+      <circle cx="890" cy="775" r="4.5" />
+      <circle cx="1090" cy="815" r="3.5" />
+      <circle cx="1260" cy="740" r="4.5" />
+      <circle cx="1350" cy="790" r="3.5" />
+    </g>
+    <g fill="#fde047" opacity="0.95">
+      <circle cx="180" cy="765" r="1.8" />
+      <circle cx="245" cy="795" r="1.5" />
+      <circle cx="430" cy="745" r="2" />
+      <circle cx="620" cy="810" r="1.8" />
+      <circle cx="890" cy="775" r="2" />
+      <circle cx="1090" cy="815" r="1.5" />
+      <circle cx="1260" cy="740" r="2" />
+      <circle cx="1350" cy="790" r="1.5" />
+    </g>
+  </svg>
+
+  <main class="card">
+    <span class="status-dot" aria-hidden="true"></span>
+    <h1>A házi webszerver fut!</h1>
+  </main>
+</body>
+</html>

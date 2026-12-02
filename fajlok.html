@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="app" content="fajlkezelo">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fájlkezelő</title>
+<style>
+:root{color-scheme:dark;--bg:#13161b;--panel:#1a1f27;--line:#2a313c;--text:#e4e8ef;--dim:#8d97a6;--accent:#8ab4ff;--hover:#222935}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:21px;font-weight:600;margin:0 0 12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar .grow{flex:1 1 220px}
+input,select,button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 11px;font:inherit}
+button{cursor:pointer}button:hover{background:var(--hover)}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#status{color:var(--dim);margin-bottom:8px;min-height:20px}
+.table{border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 150px 90px 160px;gap:10px;align-items:center;padding:6px 14px;color:var(--text);text-decoration:none;border-top:1px solid var(--line);cursor:pointer}
+.row:first-child{border-top:0}
+.row:hover{background:var(--hover)}
+.head{color:var(--dim);cursor:default;font-size:13px;background:var(--bg)}
+.head:hover{background:var(--bg)}
+.nm{display:flex;gap:8px;align-items:center;min-width:0}
+.nm b{font-weight:400;overflow-wrap:anywhere}
+.nm em{font-style:normal;color:var(--dim);font-size:12px;overflow-wrap:anywhere}
+.car{width:14px;flex:none;color:var(--dim);font-size:11px;text-align:center}
+.ico{flex:none}
+.c{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r{text-align:right}
+.msg{padding:22px 16px;color:var(--dim)}
+.msg code{background:var(--bg);padding:1px 6px;border-radius:4px;color:var(--text)}
+@media(max-width:700px){.row{grid-template-columns:minmax(0,1fr) 80px}.row .t,.row .d{display:none}}
+#player{position:fixed;inset:0;background:rgba(5,7,10,.93);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;z-index:5}
+#player.on{display:flex}
+#player .top{width:100%;max-width:1200px;display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;align-items:center}
+#ptitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage{width:100%;max-width:1200px;display:flex;flex-direction:column;align-items:center}
+#stage video,#stage img{max-width:100%;max-height:82vh;background:#000;border-radius:6px}
+#stage audio{width:100%;max-width:600px}
+#stage pre{width:100%;max-height:80vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;white-space:pre-wrap;margin:0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Fájlkezelő</h1>
+  <div class="bar">
+    <input id="q" class="grow" type="search" placeholder="Keresés az összes mappában…" aria-label="Keresés">
+    <select id="sort" aria-label="Rendezés">
+      <option value="name">Név szerint</option>
+      <option value="type">Típus szerint</option>
+      <option value="size">Méret szerint</option>
+      <option value="date">Dátum szerint</option>
+    </select>
+    <button id="openAll">Mind kinyit</button>
+    <button id="closeAll">Mind becsuk</button>
+  </div>
+  <div id="status"></div>
+  <div class="table" id="tbl"></div>
+</main>
+
+<div id="player" role="dialog" aria-modal="true">
+  <div class="top"><span id="ptitle"></span><button id="close">Bezárás</button></div>
+  <div id="stage"></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const base=location.pathname.replace(/[^/]*$/,'');
+const HIDE=['index.html','web.config','.htaccess','thumbs.db','desktop.ini'];
+const TYPES={
+ video:['Videó',['mp4','m4v','webm','mkv','mov','avi','wmv','flv','ogv','ts','mpg','mpeg'],'🎬'],
+ audio:['Hang',['mp3','m4a','wav','flac','ogg','opus','aac','wma'],'🎵'],
+ img:['Kép',['jpg','jpeg','png','gif','webp','bmp','svg','ico','tif','tiff','avif'],'🖼️'],
+ sub:['Felirat',['srt','vtt','ass','sub'],'💬'],
+ arc:['Tömörített',['zip','rar','7z','tar','gz','iso'],'🗜️'],
+ doc:['Dokumentum',['pdf','doc','docx','xls','xlsx','ppt','pptx','odt','rtf','epub'],'📕'],
+ txt:['Szöveg',['txt','md','log','nfo','csv','json','xml','ini','yml','yaml'],'📝'],
+ code:['Kód',['html','htm','css','js','ts','py','php','cs','java','c','cpp','bat','ps1','sh'],'🧩'],
+ exe:['Alkalmazás',['exe','msi','dll','apk'],'⚙️']
+};
+const PLAYABLE=['video','audio','img','txt'];
+const ext=n=>n.includes('.')?n.split('.').pop().toLowerCase():'';
+function kind(n){if(n.dir)return'dir';const e=ext(n.name);for(const k in TYPES)if(TYPES[k][1].includes(e))return k;return'file'}
+const kname=n=>n.dir?'Mappa':kind(n)==='file'?(ext(n.name)?ext(n.name).toUpperCase()+'-fájl':'Fájl'):TYPES[kind(n)][0]+' ('+ext(n.name).toUpperCase()+')';
+const kicon=n=>n.dir?'📁':kind(n)==='file'?'📄':TYPES[kind(n)][2];
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fmt(b){if(b==null)return'';const u=['B','KB','MB','GB','TB'];let i=0;while(b>=1024&&i<4){b/=1024;i++}return(i?b.toFixed(b<10?1:0):b)+' '+u[i]}
+
+const root={name:'',path:base,dir:true,open:true,children:null,depth:-1,parent:null};
+const seen=new Set([base]); let pending=0, folders=0, files=0, failed=null;
+
+/* ---- crawl ---- */
+const crawlQ=[]; let running=0;
+function enqueue(n){crawlQ.push(n);pump()}
+function pump(){
+  while(running<6&&crawlQ.length){
+    const n=crawlQ.shift(); running++; pending++;
+    scan(n).catch(e=>{if(n===root)failed=e}).finally(()=>{running--;pending--;status();schedule();pump()});
+  }
+}
+async function scan(n){
+  const res=await fetch(n.path,{cache:'no-store'});
+  if(!res.ok)throw new Error('HTTP '+res.status);
+  const txt=await res.text();
+  if(n===root&&txt.includes('content="fajlkezelo"'))throw new Error('SELF');
+  const doc=new DOMParser().parseFromString(txt,'text/html');
+  const here=new URL(n.path,location.origin); n.children=[];
+  doc.querySelectorAll('a[href]').forEach(a=>{
+    const raw=a.getAttribute('href');
+    if(!raw||raw.startsWith('#')||raw.includes('?'))return;
+    let u;try{u=new URL(raw,here)}catch{return}
+    if(u.origin!==here.origin||!u.pathname.startsWith(here.pathname)||u.pathname===here.pathname)return;
+    const rel=u.pathname.slice(here.pathname.length).replace(/\/$/,'');
+    if(!rel||rel.includes('/'))return;
+    let name;try{name=decodeURIComponent(rel)}catch{name=rel}
+    if(HIDE.includes(name.toLowerCase()))return;
+    const dir=u.pathname.endsWith('/');
+    if(dir){if(seen.has(u.pathname)||n.depth>14)return;seen.add(u.pathname);folders++}else files++;
+    const c={name,path:u.pathname,dir,parent:n,depth:n.depth+1,open:false,children:dir?null:undefined,size:null,mtime:null};
+    n.children.push(c);
+    if(dir)enqueue(c);
+  });
+  if(n===root&&!n.children.length){const e=new Error('EMPTY');e.info=res.status+', '+(res.headers.get('content-type')||'?')+'\n'+txt.slice(0,400);throw e}
+}
+function status(){
+  const s=$('status');
+  if(failed){s.innerHTML='';return}
+  s.textContent=(pending?'Beolvasás… ':'Kész: ')+folders+' mappa, '+files+' fájl';
+}
+
+/* ---- sorting / rendering ---- */
+function cmp(a,b){
+  if(a.dir!==b.dir)return a.dir?-1:1;
+  const by=$('sort').value;
+  let r=0;
+  if(by==='type')r=ext(a.name).localeCompare(ext(b.name));
+  else if(by==='size')r=(b.size||0)-(a.size||0);
+  else if(by==='date')r=(b.mtime||0)-(a.mtime||0);
+  return r||a.name.localeCompare(b.name,'hu',{numeric:true});
+}
+function flat(n,out){(n.children||[]).forEach(c=>{out.push(c);if(c.dir)flat(c,out)});return out}
+function visible(n,out){[...(n.children||[])].sort(cmp).forEach(c=>{out.push(c);if(c.dir&&c.open)visible(c,out)});return out}
+function relPath(n){const p=[];for(let x=n;x&&x!==root;x=x.parent)p.unshift(x.name);return p.join('/')}
+
+let timer=null; function schedule(){if(!timer)timer=setTimeout(()=>{timer=null;render()},150)}
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);meta(e.target._n)}}),{rootMargin:'200px'});
+const metaQ=[];let metaRun=0;
+function meta(n){if(n.size!=null||n.dir)return;metaQ.push(n);pm()}
+function pm(){
+  while(metaRun<6&&metaQ.length){
+    const n=metaQ.shift();metaRun++;
+    fetch(n.path,{method:'HEAD'}).then(r=>{
+      n.size=+r.headers.get('content-length')||0;
+      const m=r.headers.get('last-modified');n.mtime=m?Date.parse(m):0;
+      if(n.el){n.el.querySelector('.s').textContent=fmt(n.size);n.el.querySelector('.d').textContent=n.mtime?new Date(n.mtime).toLocaleString('hu-HU'):''}
+    }).catch(()=>{n.size=0}).finally(()=>{metaRun--;pm()});
+  }
+}
+
+function render(){
+  const t=$('tbl');
+  if(failed){
+    const m=failed.message;
+    t.innerHTML='<div class="msg">'+(
+     m==='SELF'?'A szerver a mappa kérésére ezt az oldalt adta vissza a fájllista helyett. Ez akkor fordul elő, ha az oldal alapértelmezett dokumentum (IIS: <code>Default Document</code>). Töröld a listából a <code>fajlook.html</code> nevet, vagy tedd az oldalt egy másik mappába.':
+     m==='EMPTY'?'A szerver válaszolt, de nem talált benne fájlhivatkozást. Valószínűleg ki van kapcsolva a könyvtárlistázás, vagy a mappában tényleg nincs fájl. A szerver válasza:<pre style="white-space:pre-wrap;color:var(--text)">'+esc(failed.info)+'</pre>':
+     'Nem sikerült beolvasni a mappát ('+esc(m)+').<br>'+(location.protocol==='file:'?'Az oldalt webszerveren keresztül kell megnyitni (<code>http://…</code>).':'Ellenőrizd a könyvtárlistázást a szerveren.'))+'</div>';
+    $('status').textContent='';return;
+  }
+  io.disconnect();
+  const q=$('q').value.trim().toLowerCase();
+  const rows=q?flat(root,[]).filter(n=>n.name.toLowerCase().includes(q)).sort(cmp):visible(root,[]);
+  const frag=document.createDocumentFragment();
+  const h=document.createElement('div');h.className='row head';
+  h.innerHTML='<span>Név</span><span class="t">Típus</span><span class="s r">Méret</span><span class="d">Módosítva</span>';
+  frag.append(h);
+  if(!rows.length)frag.append(Object.assign(document.createElement('div'),{className:'msg',textContent:pending?'Beolvasás…':q?'Nincs találat.':'Ez a mappa üres.'}));
+  rows.forEach(n=>{
+    const a=document.createElement('a');a.className='row';a._n=n;n.el=a;
+    if(!n.dir)a.href=n.path;
+    a.tabIndex=0;
+    const pad=q?0:n.depth*20;
+    const info=n.dir?(n.children?n.children.length+' elem':'…'):fmt(n.size);
+    a.innerHTML='<span class="nm" style="padding-left:'+pad+'px"><span class="car">'+(n.dir&&!q?(n.open?'▼':'▶'):'')+'</span><span class="ico">'+kicon(n)+'</span><b>'+esc(n.name)+(n.dir?'/':'')+'</b>'+(q&&n.parent!==root?'<em>'+esc(relPath(n.parent))+'</em>':'')+'</span>'+
+      '<span class="c t">'+esc(kname(n))+'</span><span class="c s r">'+info+'</span><span class="c d">'+(n.mtime?new Date(n.mtime).toLocaleString('hu-HU'):'')+'</span>';
+    frag.append(a);
+    if(!n.dir&&n.size==null)io.observe(a);
+  });
+  t.replaceChildren(frag);
+}
+
+$('tbl').addEventListener('click',e=>{
+  const a=e.target.closest('a.row');if(!a||!a._n)return;
+  const n=a._n,k=kind(n);
+  if(n.dir){n.open=!n.open;render();return}
+  if(PLAYABLE.includes(k)){e.preventDefault();play(n,k)}
+});
+$('tbl').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('a.row')&&e.target._n.dir){e.target._n.open=!e.target._n.open;render()}});
+$('q').addEventListener('input',render);
+$('sort').addEventListener('change',render);
+$('openAll').onclick=()=>{flat(root,[]).forEach(n=>{if(n.dir)n.open=true});render()};
+$('closeAll').onclick=()=>{flat(root,[]).forEach(n=>{if(n.dir)n.open=false});render()};
+
+/* ---- player ---- */
+function play(n,k){
+  const st=$('stage');st.innerHTML='';$('ptitle').textContent=relPath(n);
+  let el;
+  if(k==='img'){el=new Image();el.src=n.path}
+  else if(k==='txt'){
+    el=document.createElement('pre');el.textContent='Betöltés…';
+    fetch(n.path).then(r=>r.text()).then(t=>el.textContent=t.slice(0,200000)).catch(()=>el.textContent='Nem olvasható.');
+  }else{
+    el=document.createElement(k==='video'?'video':'audio');
+    el.controls=true;el.autoplay=true;el.preload='metadata';el.src=n.path;
+    const stem=n.name.replace(/\.[^.]+$/,'').toLowerCase();
+    const vtt=(n.parent.children||[]).find(x=>x.name.toLowerCase()===stem+'.vtt');
+    if(vtt&&k==='video'){const t=document.createElement('track');t.kind='subtitles';t.src=vtt.path;t.default=true;t.label='Felirat';el.append(t)}
+    el.addEventListener('error',()=>st.insertAdjacentHTML('beforeend','<p class="msg">A böngésző nem tudja lejátszani ezt a formátumot. <a style="color:var(--accent)" href="'+n.path+'" download>Letöltés</a></p>'));
+  }
+  st.append(el);$('player').classList.add('on');$('close').focus();
+}
+function stop(){const m=$('stage').querySelector('video,audio');if(m){m.pause();m.removeAttribute('src');m.load()}$('stage').innerHTML='';$('player').classList.remove('on')}
+$('close').onclick=stop;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('player').classList.contains('on'))stop()});
+
+enqueue(root);render();
+</script>
+</body>
+</html>
