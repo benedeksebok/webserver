@@ -624,7 +624,19 @@ class App(tk.Tk):
             os.path.abspath(sys.executable if getattr(sys, "frozen", False)
                             else __file__)
         )
-        self.root_dir = tk.StringVar(value=base)
+        folders_file = os.path.join(base, "folders.txt")
+        folders = []
+        if os.path.isfile(folders_file):
+            try:
+                with open(folders_file, "r", encoding="utf-8-sig") as file:
+                    folders = [
+                        line.strip() for line in file
+                        if line.strip()
+                    ]
+            except (OSError, UnicodeError) as error:
+                log(f"A folders.txt betöltése nem sikerült: {error}")
+        self.root_dir = tk.StringVar(value=folders[0] if folders else base)
+        self.additional_folders = folders[1:]
         self.folder_rows = []
         self.port = tk.StringVar(value="80")
         self.public_ip = tk.StringVar(value="lekérdezés...")
@@ -809,6 +821,8 @@ class App(tk.Tk):
             row=2, column=0, columnspan=3, sticky="ew", pady=2)
         self.folder_rows_frame.columnconfigure(0, weight=1)
         self._add_folder_row(initial=True)
+        for directory in self.additional_folders:
+            self._add_folder_row(directory=directory)
 
         btns = ttk.Frame(self)
         btns.pack(fill="x", **pad)
@@ -819,6 +833,9 @@ class App(tk.Tk):
         self.btn_stop.pack(side="left", padx=6)
         self.status = RoundedStatus(btns, text="● Leállítva", foreground=RED)
         self.status.pack(side="left", padx=12)
+        self.btn_clear_log = RoundedButton(
+            btns, text="Log törlése", command=self._clear_log, width=110)
+        self.btn_clear_log.pack(side="right")
 
         box = tk.Canvas(
             self, bg=BG, highlightthickness=0, bd=0)
@@ -864,12 +881,12 @@ class App(tk.Tk):
         self.btn_copy.configure(text="Kimásolva ✓")
         self.after(1500, lambda: self.btn_copy.configure(text="Másolás"))
 
-    def _add_folder_row(self, initial=False):
+    def _add_folder_row(self, initial=False, directory=None):
         """Új mappaválasztó sort ad a felülethez."""
         if initial:
             variable = self.root_dir
         else:
-            variable = tk.StringVar()
+            variable = tk.StringVar(value=directory or "")
         row_index = len(self.folder_rows)
         row = ttk.Frame(self.folder_rows_frame)
         row.grid(row=row_index, column=0, sticky="ew", pady=2)
@@ -886,13 +903,13 @@ class App(tk.Tk):
         RoundedButton(
             row, text="+", width=34,
             command=lambda: self._add_folder_row()
-        ).grid(row=0, column=3, padx=(0, 4))
+        ).grid(row=0, column=4 if row_index > 0 else 3)
 
         if row_index > 0:
             RoundedButton(
                 row, text="−", width=34,
                 command=lambda frame=row, var=variable: self._remove_folder_row(frame, var)
-            ).grid(row=0, column=4)
+            ).grid(row=0, column=3, padx=(0, 4))
 
         self.folder_rows.append({"frame": row, "variable": variable})
 
@@ -923,6 +940,16 @@ class App(tk.Tk):
             log(f"Publikus elérés: http://{ip}{suffix}/ ")
 
     # ---------- Log ----------
+    def _clear_log(self):
+        self.console.configure(state="normal")
+        self.console.delete("1.0", "end")
+        self.console.configure(state="disabled")
+        try:
+            while True:
+                log_queue.get_nowait()
+        except queue.Empty:
+            pass
+
     def _drain_log(self):
         try:
             while True:

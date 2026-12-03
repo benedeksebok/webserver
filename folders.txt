@@ -1,0 +1,2 @@
+C:\your_folder\your_folder_to_share
+D:\another_folder\another_folder_to_share
