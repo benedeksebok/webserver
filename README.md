@@ -7,7 +7,7 @@ A v1.5 HTTPS-t, tanúsítványkezelést, megerősített kérés- és útvonalvé
 [Letöltés Windowsra (.exe)](https://github.com/benedeksebok/webserver/releases/)
 
 <p align="center">
-  <img src="screenshots/Webserver v1.5 screenshot.PNG" alt="Webserver v1.5 main window" width="49%"><br>
+  <img src="screenshots/Webserver v1.6 screenshot.PNG" alt="Webserver v1.5 main window" width="49%"><br>
   <img src="screenshots/video stream screenshot.png" alt="Webserver v1.5 video stream" width="49%"><br>
 </p>
 
