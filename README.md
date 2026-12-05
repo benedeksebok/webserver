@@ -1,149 +1,140 @@
-# Webszerver
+# Webszerver v1.5
 
-Egyszerű, grafikus felületű, Python 3-alapú HTTP-fájlszerver Windowsra. A program egy kiválasztott főmappát és tetszőleges számú további mappát tesz elérhetővé a helyi hálózaton vagy – megfelelő hálózati beállítások mellett – az internet felől.
+Grafikus, Python 3-alapú HTTP/HTTPS-fájlszerver Windowsra. A kiválasztott főmappát és tetszőleges számú további mappát teszi elérhetővé a helyi hálózaton vagy – megfelelő hálózati beállítások mellett – az internet felől.
 
-A kezelőfelület tartalmazza a publikus IP-cím kijelzését és másolását, a port beállítását, a mappák kiválasztását, a szerver indítását/leállítását, az állapotjelzést és a naplóablakot.
+A v1.5 HTTPS-t, tanúsítványkezelést, megerősített kérés- és útvonalvédelmet, valamint gazdagabb böngészős fájlkezelőt és opcionális videóátalakítást tartalmaz. A titkosított kapcsolat önmagában nem jelent felhasználói hitelesítést: az internetre publikált megosztott tartalmat nyilvánosnak kell tekinteni. Részletek: [Biztonsági tudnivalók](docs/SECURITY.md).
 
-> **Figyelem:** a projekt jelenlegi változata HTTP-t használ, nem biztosít HTTPS-t vagy felhasználói hitelesítést. Nyilvános internetes használat előtt olvasd el a [Biztonsági tudnivalókat](docs/SECURITY.md).
-
-[Letöltés Windows-ra (.exe)](https://github.com/benedeksebok/webserver/releases/)
+[Letöltés Windowsra (.exe)](https://github.com/benedeksebok/webserver/releases/)
 
 <p align="center">
-  <img src="screenshots/Webszerver screenshot.png" alt="Webserver main window" width="49%"><br>
+  <img src="screenshots/Webserver v1.5 screenshot.PNG" alt="Webserver v1.5 main window" width="49%"><br>
+  <img src="screenshots/video stream screenshot.png" alt="Webserver v1.5 video stream" width="49%"><br>
 </p>
 
 ## Funkciók
 
-- Sötét témájú, Tkinter-alapú Windows grafikus kezelőfelület.
-- Publikus IP-cím lekérdezése több külső szolgáltatástól.
-- IP-cím másolása a vágólapra.
-- Beállítható TCP-port (alapértelmezés: `80`).
-- Főmappa automatikus kiválasztása: Python-futtatáskor a `.py` fájl könyvtára, csomagolt EXE esetén az EXE könyvtára.
-- További megosztott mappák hozzáadása és eltávolítása.
-- Virtuális mappacímek és HTML-aliasok, kis- és nagybetűtől független feloldással.
-- Böngészőből használható fájlkezelő: mappák megnyitása, fájlok megtekintése/letöltése, teljes mappák ZIP-letöltése.
-- Közvetlen HTML-oldalak és azok azonos eredetű erőforrásainak kiszolgálása.
-- Rejtett fájlok és mappák, illetve szimbolikus linkek kihagyása.
-- Útvonal-ellenőrzés a megosztott gyökérkönyvtár elhagyásának megakadályozására.
-- Windows rendszertálca-ikon; minimalizáláskor az ablak a tálcára kerül.
+- Sötét témájú, Tkinter-alapú grafikus kezelőfelület és Windows rendszertálca-ikon.
+- Publikus IP-cím lekérdezése több ellenőrzött HTTPS-szolgáltatástól, másolási lehetőséggel.
+- HTTP vagy HTTPS mód; HTTPS-en TLS 1.2 vagy újabb.
+- Saját TLS-tanúsítvány használata vagy automatikusan generált, önaláírt tanúsítvány.
+- Saját HTTPS-tanúsítványok megújításának figyelése és újratöltése szerver-újraindítás nélkül; az önaláírt tanúsítvány szükség esetén induláskor újragenerálódik.
+- HTTPS használatakor, 443-as porton automatikus HTTP → HTTPS átirányítás a 80-as porton.
+- Főmappa és további megosztások; a további mappák útvonal- és HTML-aliasokkal is elérhetők.
+- Fájlkezelő kereséssel, rendezéssel, mappák megnyitásával, fájlmegtekintéssel és letöltéssel, valamint mappák ZIP-letöltésével.
+- Képek, hangfájlok, szövegek és videók böngészős megtekintése/lejátszása; opcionális FFmpeg-alapú videóátalakítás.
+- Biztonsági HTTP-fejlécek, kapcsolatszám- és időkorlát, IP-nkénti kérés-/hibakorlát, útvonal-ellenőrzés, rejtett és érzékeny fájlok kizárása.
+
+## Mi változott a `webserver_gui.py`-hoz képest?
+
+- A v1.5 már valódi HTTPS-kiszolgáló TLS 1.2+-szal; saját vagy automatikus önaláírt tanúsítványt használ, a saját tanúsítványok frissítését újraindítás nélkül átveszi, és HTTPS/443 esetén HTTP → HTTPS átirányítást indíthat. Az önaláírt tanúsítvány szükség esetén induláskor újragenerálódik.
+- Új, alkalmazásszintű terhelés- és visszaéléskorlátok: IP-nkénti kérés-/hibaszámlálás és ideiglenes tiltás, egyidejű kapcsolatok, kérések és adatátvitel időkorlátai, párhuzamos ZIP-/videófeladatok korlátozása.
+- A fájlkezelő teljes fájdfát, keresést és rendezést kínál; a böngészőben képek, hangok, szövegek és videók is megnyithatók.
+- Opcionális `ffmpeg`/`ffprobe` videóelemzés és élő átalakítás került be, több hangsáv kiválasztásával; a ZIP-letöltés is adatfolyamban készül, nem a teljes archívum memóriába olvasásával.
+- A megosztások induláskor a `folders.txt` fájlból is betölthetők; a v1.5 alapértelmezett módja HTTPS/443 (a korábbi változat HTTP/80-at használt).
+
+Az alapvető GUI, a mappamegosztás és aliasok, a rendszertálca, valamint a fájlkezelő és ZIP-letöltés a korábbi változatban is megtalálható volt; a v1.5 ezekre épít.
 
 ## Követelmények
 
 - Windows 10/11 ajánlott.
 - Python 3.8 vagy újabb.
 - A `tkinter` modul (a hivatalos Windows Python-telepítő része).
-- A `requirements.txt` fájlban felsorolt Python-csomagok.
+- A `requirements.txt` csomagjai. A `cryptography` az automatikus HTTPS-tanúsítványhoz szükséges; a `pystray` és a Pillow a Windows tálcaikonhoz használatos.
+- Opcionális videóátalakításhoz `ffmpeg` és `ffprobe` (lásd a [Telepítési útmutatót](docs/INSTALLATION.md)).
 
 ## Gyors indítás
 
-1. Telepítsd a Pythont a [python.org](https://www.python.org/downloads/windows/) oldalról. A telepítőben jelöld be az **Add Python to PATH** opciót.
-2. Klónozd vagy töltsd le ezt a repositoryt.
-3. Nyiss parancssort a projekt könyvtárában.
-4. Telepítsd a függőségeket:
+1. Telepítsd a Pythont a [python.org](https://www.python.org/downloads/windows/) oldalról. Jelöld be az **Add Python to PATH** lehetőséget.
+2. Klónozd vagy töltsd le a repositoryt.
+3. Nyiss PowerShellt a projekt könyvtárában, majd telepítsd a függőségeket:
 
    ```powershell
    py -m pip install --upgrade pip
    py -m pip install -r requirements.txt
    ```
 
-5. Indítsd el:
+4. Indítsd el a v1.5-öt:
 
    ```powershell
-   py webserver_gui.py
+   py webserver_gui_v1.5.py
    ```
 
-6. Ellenőrizd a főmappa és a további mappák elérési útját, állítsd be a portot, majd kattints a **Start** gombra.
+5. Ellenőrizd a megosztott mappákat és a portot, válaszd ki a HTTP/HTTPS módot, majd kattints a **Start** gombra.
+
+HTTPS módban a program alapértelmezésben a 443-as portot használja, és automatikusan készít egy önaláírt tanúsítványt. A böngésző erre figyelmeztetést jelenít meg. Megbízható, saját tanúsítvány használatáról a [Konfigurációs útmutató](docs/CONFIGURATION.md) ír.
 
 Részletes leírás: [Telepítés és indítás](docs/INSTALLATION.md).
 
-## Webes címek és mappaaliasok
+## Webes címek és megosztások
 
-A főmappa gyökere:
+HTTPS és alapértelmezett port esetén:
 
-- `http://<IP>:<PORT>/` – a főmappa `index.html` fájlja, ha létezik.
-- `http://<IP>:<PORT>/fajlok.html` – a böngészős fájlkezelő.
+- `https://<IP>/` – a főmappa `index.html` fájlja, ha létezik.
+- `https://<IP>/fajlok.html` – a böngészős fájlkezelő.
+- `https://<IP>/<MAPPANÉV>/` – további megosztás útvonala.
+- `https://<IP>/<mappanév>.html` – a további megosztás fájlkezelő-aliasa.
 
-Minden további megosztás neve a kiválasztott mappa utolsó könyvtárnevéből származik. Például:
+Más port esetén add meg a `:<PORT>` részt is. HTTP módban a címek `http://` sémával használhatók.
 
-| Kiválasztott mappa | Mappaútvonal | HTML-alias |
-|---|---|---|
-| `F:\Filmek` | `/Filmek/` | `/filmek.html` |
+Példa: az `F:\_Archive` mappa `/_Archive/` útvonalon és `/archive.html` fájlkezelő-aliasán érhető el. Az aliasok kis- és nagybetűtől függetlenek, az eleji `_` opcionális. A szerver az aliasütközést okozó megosztásokkal nem indul el.
 
-A mappanév pontos URL-előtagja a naplóban is megjelenik. Az aliasok nem jelentenek külön fizikai HTML-fájlt: a szerver virtuális fájlkezelő-oldalra irányítja a kérést.
+A `/fajlok.html` fájl virtuális végpont, nem kell hozzá fizikai HTML-fájlt létrehozni. A gyökér `index.html` és a megosztott gyökér HTML-oldalai közvetlenül megnyithatók. Más fájlok megtekintése és letöltése a fájlkezelőből, illetve az azonos eredetű HTML-oldal erőforrásaként történik.
 
-## Fájlkezelő
-
-A `/fajlok.html` oldalon:
-
-- a mappák megnyithatók;
-- a fájlok megtekinthetők vagy letölthetők;
-- a mappák ZIP-archívumként letölthetők;
-- a rejtett elemek nem jelennek meg.
-
-A könyvtárak közvetlen listázása tiltott. A fájlkezelő a megosztott mappán belül maradó relatív útvonalakat használja.
-
-## Beállítások
-
-A részletes leírást lásd: [Konfiguráció és URL-ek](docs/CONFIGURATION.md).
-
-Röviden:
-
-- **Port:** 1–65535 közötti TCP-port. Alapértelmezés: 80.
-- **Főmappa:** alapértelmezésben a programfájl könyvtára.
-- **További mappák:** a `+` gombbal adhatók hozzá, a `−` gombbal távolíthatók el.
-- **Publikus IP:** külső IP-lekérdező szolgáltatásokból származik; nem garantálja, hogy a router porttovábbítása működik.
+Részletek: [Konfiguráció és URL-ek](docs/CONFIGURATION.md).
 
 ## Windows tűzfal és router
 
 A helyi hálózaton kívüli eléréshez jellemzően szükséges:
-1. a Windows tűzfalon bejövő TCP-szabály a kiválasztott portra;
-2. állandó vagy DHCP-foglalással rögzített helyi IP-cím;
-3. routeren porttovábbítás a számítógép helyi IP-címére;
-4. nyilvános WAN IP-cím (CGNAT esetén a hagyományos porttovábbítás nem feltétlenül működik).
 
-TP-Link Archer C7-hez készített külön útmutató is rendelkezésre állhat; a pontos menü a hardververziótól és firmware-től függ.
+1. bejövő TCP-szabály a választott porthoz (HTTPS alapértelmezésben 443; a 443-as HTTPS mód a 80-as portot is használja átirányításhoz);
+2. rögzített helyi IP-cím a szervergépnek;
+3. routeres porttovábbítás a gép helyi IP-címére;
+4. nyilvános WAN IP-cím. CGNAT vagy dupla NAT esetén a hagyományos porttovábbítás nem feltétlenül működik.
+
+Ne tedd ki a szervert az internetre, ha nem érted és nem vállalod a [biztonsági korlátozásokat](docs/SECURITY.md).
+
+## Opcionális videóátalakítás
+
+Az alkalmazás böngészős lejátszója a támogatott videókat közvetlenül játssza le. Ha egy videó kodekje vagy hangsávja nem támogatott, a szervergépen elérhető `ffmpeg` és `ffprobe` segítségével a program élő MP4-adatfolyamot készíthet; a hangsáv AAC-re alakítható. Nélkülük a közvetlen lejátszás továbbra is használható, de a böngésző által nem támogatott formátumok nem biztos, hogy megszólalnak vagy lejátszhatók.
+
+Helyezd az `ffmpeg.exe` és `ffprobe.exe` fájlokat a program/EXE mellé vagy a `%LOCALAPPDATA%\Webszerver\ffmpeg` mappába, illetve tedd mindkettőt a `PATH`-ra.
 
 ## EXE készítése
 
-A PyInstallerrel készíthető egyfájlos Windows-alkalmazás:
-
 ```powershell
 py -m pip install pyinstaller
-py -m PyInstaller --clean --onefile --noconsole --name Webszerver webserver_gui.py
+py -m PyInstaller --clean --onefile --noconsole --name Webszerver webserver_gui_v1.5.py
 ```
 
-A kimenet a `dist\Webszerver.exe` fájl lesz. Ha egyedi ikonfájlokat vagy további adatfájlokat szeretnél beépíteni, a PyInstaller parancsot ennek megfelelően bővíteni kell.
-
-## Hibaelhárítás
-
-Gyakori problémák és ellenőrzési lépések: [Hibaelhárítás](docs/TROUBLESHOOTING.md).
+A kimenet a `dist\Webszerver.exe`. A `requirements.txt` függőségeit az EXE elkészítése előtt telepítsd ugyanazzal a Python-környezettel.
 
 ## Projektstruktúra
 
 ```text
 .
+├── webserver_gui_v1.5.py
 ├── webserver_gui.py
 ├── requirements.txt
 ├── LICENSE
 ├── README.md
-├── .gitignore
-└── docs/
-    ├── INSTALLATION.md
-    ├── CONFIGURATION.md
-    ├── SECURITY.md
-    └── TROUBLESHOOTING.md
+├── docs/
+│   ├── INSTALLATION.md
+│   ├── CONFIGURATION.md
+│   ├── SECURITY.md
+│   └── TROUBLESHOOTING.md
+└── screenshots/
 ```
 
-## Licenc
+A `webserver_gui.py` a korábbi változat; a jelenlegi dokumentáció és az indítási példák a `webserver_gui_v1.5.py` fájlra vonatkoznak.
 
-A projekt MIT licenc alatt érhető el. Részletek a [LICENSE](LICENSE) fájlban.
+## Licenc és közreműködés
 
-## Közreműködés
+A projekt MIT licenc alatt érhető el; részletek a [LICENSE](LICENSE) fájlban. Hibajelentéshez vagy fejlesztési javaslathoz nyiss GitHub Issue-t.
 
-Hibajelentéshez vagy fejlesztési javaslathoz nyiss GitHub Issue-t. Pull Request előtt ellenőrizd a Python-szintaxist:
+Szintaxisellenőrzés:
 
 ```powershell
-py -m py_compile webserver_gui.py
+py -m py_compile webserver_gui_v1.5.py
 ```
 
-A projekt jelen állapotában nem tartalmaz automatikus integrációs teszteket; a hálózati működést külön, helyi és külső hálózatról is ellenőrizni kell.
+A repository nem tartalmaz automatikus hálózati integrációs teszteket; a működést külön, helyi és külső hálózatról is ellenőrizd.
