@@ -1,13 +1,13 @@
-# Webszerver v1.5
+# Webszerver v1.8
 
 Grafikus, Python 3-alapú HTTP/HTTPS-fájlszerver Windowsra. A kiválasztott főmappát és tetszőleges számú további mappát teszi elérhetővé a helyi hálózaton vagy – megfelelő hálózati beállítások mellett – az internet felől.
 
-A v1.5 HTTPS-t, tanúsítványkezelést, megerősített kérés- és útvonalvédelmet, valamint gazdagabb böngészős fájlkezelőt és opcionális videóátalakítást tartalmaz. A titkosított kapcsolat önmagában nem jelent felhasználói hitelesítést: az internetre publikált megosztott tartalmat nyilvánosnak kell tekinteni. Részletek: [Biztonsági tudnivalók](docs/SECURITY.md).
+A v1.8 HTTPS-t, tanúsítványkezelést, megerősített kérés- és útvonalvédelmet (a lassú szkennerek és az ismert támadási útvonalak elleni ideiglenes IP-tiltással), valamint gazdagabb böngészős fájlkezelőt és opcionális videóátalakítást tartalmaz. A titkosított kapcsolat önmagában nem jelent felhasználói hitelesítést: az internetre publikált megosztott tartalmat nyilvánosnak kell tekinteni. Részletek: [Biztonsági tudnivalók](docs/SECURITY.md).
 
 [Letöltés Windowsra (.exe)](https://github.com/benedeksebok/webserver/releases/)
 
 <p align="center">
-  <img src="screenshots/Webserver v1.6 screenshot.PNG" alt="Webserver v1.5 main window" width="49%"><br>
+  <img src="screenshots/Webserver v1.5 screenshot.PNG" alt="Webserver v1.5 main window" width="49%"><br>
   <img src="screenshots/video stream screenshot.png" alt="Webserver v1.5 video stream" width="49%"><br>
 </p>
 
@@ -22,17 +22,29 @@ A v1.5 HTTPS-t, tanúsítványkezelést, megerősített kérés- és útvonalvé
 - Főmappa és további megosztások; a további mappák útvonal- és HTML-aliasokkal is elérhetők.
 - Fájlkezelő kereséssel, rendezéssel, mappák megnyitásával, fájlmegtekintéssel és letöltéssel, valamint mappák ZIP-letöltésével.
 - Képek, hangfájlok, szövegek és videók böngészős megtekintése/lejátszása; opcionális FFmpeg-alapú videóátalakítás.
-- Biztonsági HTTP-fejlécek, kapcsolatszám- és időkorlát, IP-nkénti kérés-/hibakorlát, útvonal-ellenőrzés, rejtett és érzékeny fájlok kizárása.
+- Biztonsági HTTP-fejlécek, kapcsolatszám- és időkorlát, IP-nkénti kérés-/hibakorlát ismétlődéskor növekvő ideiglenes tiltással, útvonal-ellenőrzés, rejtett és érzékeny fájlok kizárása.
+
+## Újdonságok a v1.8-ban
+
+A v1.6-hoz képest a visszaélés elleni védelem változott:
+
+- **Lassú szkennerek kizárása:** a percenkénti hibaszámláló (`MAX_ERRORS_PER_MINUTE`, 10) mellett óránkénti számláló is van (`MAX_ERRORS_PER_HOUR`, 20), így a ritkán próbálkozó botok is tiltásba kerülnek.
+- **Növekvő tiltási idő:** ismétlődő szabálysértésnél a tiltás 15 percről (`BAN_SECONDS`) 1 órára, 4 órára, majd legfeljebb 6 órára (`MAX_BAN_SECONDS`) nő.
+- **Azonnali tiltás támadási útvonalra:** ismert router-, IoT- és CMS-exploit útvonalak (pl. `setup.cgi`, `cgi-bin`, `/SDK/webLanguage`, `wp-login.php`, `.env`, `.git`) és útvonal-bejárás (`../`) esetén. Csak az URL útvonal-részét vizsgálja, a query-t nem, mert a fájlkezelő ott küldi a fájlneveket. A fő szerveren csak akkor tilt, ha a kérés amúgy is hibával (403/404) végződött, így létező, kiszolgált tartalom soha nem váltja ki. A 80-as portos átirányítónál a kapcsolat válasz nélkül záródik.
+- **Időtúllépések:** a böngészők üres, előre megnyitott kapcsolatai miatti időtúllépés csak a percenkénti számlálóba számít bele.
+- **Kevesebb naplózaj:** az ismétlődő TLS-hibák IP-nként percenként legfeljebb egyszer jelennek meg a konzolon, a kihagyott darabszám jelzésével.
+
+A helyi (privát, loopback) címekre és a szerver saját publikus IP-jére a korlátozás nem vonatkozik. A tiltólista csak memóriában él: a szerver újraindítása törli. Ha egy kliens nem éri el a szervert, a konzolban a `TILTÁS` és `BLOKKOLVA` sorokat érdemes keresni. A küszöbök a program elején, a biztonsági beállítások között módosíthatók.
 
 ## Mi változott a `webserver_gui.py`-hoz képest?
 
-- A v1.5 már valódi HTTPS-kiszolgáló TLS 1.2+-szal; saját vagy automatikus önaláírt tanúsítványt használ, a saját tanúsítványok frissítését újraindítás nélkül átveszi, és HTTPS/443 esetén HTTP → HTTPS átirányítást indíthat. Az önaláírt tanúsítvány szükség esetén induláskor újragenerálódik.
+- A v1.8 már valódi HTTPS-kiszolgáló TLS 1.2+-szal; saját vagy automatikus önaláírt tanúsítványt használ, a saját tanúsítványok frissítését újraindítás nélkül átveszi, és HTTPS/443 esetén HTTP → HTTPS átirányítást indíthat. Az önaláírt tanúsítvány szükség esetén induláskor újragenerálódik.
 - Új, alkalmazásszintű terhelés- és visszaéléskorlátok: IP-nkénti kérés-/hibaszámlálás és ideiglenes tiltás, egyidejű kapcsolatok, kérések és adatátvitel időkorlátai, párhuzamos ZIP-/videófeladatok korlátozása.
-- A fájlkezelő teljes fájdfát, keresést és rendezést kínál; a böngészőben képek, hangok, szövegek és videók is megnyithatók.
+- A fájlkezelő teljes fájlfát, keresést és rendezést kínál; a böngészőben képek, hangok, szövegek és videók is megnyithatók.
 - Opcionális `ffmpeg`/`ffprobe` videóelemzés és élő átalakítás került be, több hangsáv kiválasztásával; a ZIP-letöltés is adatfolyamban készül, nem a teljes archívum memóriába olvasásával.
-- A megosztások induláskor a `folders.txt` fájlból is betölthetők; a v1.5 alapértelmezett módja HTTPS/443 (a korábbi változat HTTP/80-at használt).
+- A megosztások induláskor a `folders.txt` fájlból is betölthetők; a v1.8 alapértelmezett módja HTTPS/443 (a korábbi változat HTTP/80-at használt).
 
-Az alapvető GUI, a mappamegosztás és aliasok, a rendszertálca, valamint a fájlkezelő és ZIP-letöltés a korábbi változatban is megtalálható volt; a v1.5 ezekre épít.
+Az alapvető GUI, a mappamegosztás és aliasok, a rendszertálca, valamint a fájlkezelő és ZIP-letöltés a korábbi változatban is megtalálható volt; a v1.8 ezekre épít.
 
 ## Követelmények
 
@@ -53,10 +65,10 @@ Az alapvető GUI, a mappamegosztás és aliasok, a rendszertálca, valamint a f�
    py -m pip install -r requirements.txt
    ```
 
-4. Indítsd el a v1.5-öt:
+4. Indítsd el a v1.8-at:
 
    ```powershell
-   py webserver_gui_v1.5.py
+   py webserver_gui_v1.8.py
    ```
 
 5. Ellenőrizd a megosztott mappákat és a portot, válaszd ki a HTTP/HTTPS módot, majd kattints a **Start** gombra.
@@ -103,7 +115,7 @@ Helyezd az `ffmpeg.exe` és `ffprobe.exe` fájlokat a program/EXE mellé vagy a 
 
 ```powershell
 py -m pip install pyinstaller
-py -m PyInstaller --clean --onefile --noconsole --name Webszerver webserver_gui_v1.5.py
+py -m PyInstaller --clean --onefile --noconsole --name Webszerver webserver_gui_v1.8.py
 ```
 
 A kimenet a `dist\Webszerver.exe`. A `requirements.txt` függőségeit az EXE elkészítése előtt telepítsd ugyanazzal a Python-környezettel.
@@ -112,7 +124,7 @@ A kimenet a `dist\Webszerver.exe`. A `requirements.txt` függőségeit az EXE el
 
 ```text
 .
-├── webserver_gui_v1.5.py
+├── webserver_gui_v1.8.py
 ├── webserver_gui.py
 ├── requirements.txt
 ├── LICENSE
@@ -125,7 +137,7 @@ A kimenet a `dist\Webszerver.exe`. A `requirements.txt` függőségeit az EXE el
 └── screenshots/
 ```
 
-A `webserver_gui.py` a korábbi változat; a jelenlegi dokumentáció és az indítási példák a `webserver_gui_v1.5.py` fájlra vonatkoznak.
+A `webserver_gui.py` a korábbi változat; a jelenlegi dokumentáció és az indítási példák a `webserver_gui_v1.8.py` fájlra vonatkoznak.
 
 ## Licenc és közreműködés
 
@@ -134,7 +146,7 @@ A projekt MIT licenc alatt érhető el; részletek a [LICENSE](LICENSE) fájlban
 Szintaxisellenőrzés:
 
 ```powershell
-py -m py_compile webserver_gui_v1.5.py
+py -m py_compile webserver_gui_v1.8.py
 ```
 
 A repository nem tartalmaz automatikus hálózati integrációs teszteket; a működést külön, helyi és külső hálózatról is ellenőrizd.
