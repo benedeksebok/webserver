@@ -1,13 +1,13 @@
-# Webszerver v1.8
+# Webszerver v1.9
 
 Grafikus, Python 3-alapú HTTP/HTTPS-fájlszerver Windowsra. A kiválasztott főmappát és tetszőleges számú további mappát teszi elérhetővé a helyi hálózaton vagy – megfelelő hálózati beállítások mellett – az internet felől.
 
-A v1.8 HTTPS-t, tanúsítványkezelést, megerősített kérés- és útvonalvédelmet (a lassú szkennerek és az ismert támadási útvonalak elleni ideiglenes IP-tiltással), valamint gazdagabb böngészős fájlkezelőt és opcionális videóátalakítást tartalmaz. A titkosított kapcsolat önmagában nem jelent felhasználói hitelesítést: az internetre publikált megosztott tartalmat nyilvánosnak kell tekinteni. Részletek: [Biztonsági tudnivalók](docs/SECURITY.md).
+A v1.9 HTTPS-t, tanúsítványkezelést, megerősített kérés- és útvonalvédelmet (a lassú szkennerek és az ismert támadási útvonalak elleni ideiglenes IP-tiltással), valamint gazdagabb böngészős fájlkezelőt és opcionális videóátalakítást tartalmaz. A titkosított kapcsolat önmagában nem jelent felhasználói hitelesítést: az internetre publikált megosztott tartalmat nyilvánosnak kell tekinteni. Részletek: [Biztonsági tudnivalók](docs/SECURITY.md).
 
 [Letöltés Windowsra (.exe)](https://github.com/benedeksebok/webserver/releases/)
 
 <p align="center">
-  <img src="screenshots/Webserver v1.6 screenshot.PNG" alt="Webserver v1.6 main window" width="49%"><br>
+  <img src="screenshots/Webserver v1.5 screenshot.PNG" alt="Webserver v1.5 main window" width="49%"><br>
   <img src="screenshots/video stream screenshot.png" alt="Webserver v1.5 video stream" width="49%"><br>
 </p>
 
@@ -21,8 +21,20 @@ A v1.8 HTTPS-t, tanúsítványkezelést, megerősített kérés- és útvonalvé
 - HTTPS használatakor, 443-as porton automatikus HTTP → HTTPS átirányítás a 80-as porton.
 - Főmappa és további megosztások; a további mappák útvonal- és HTML-aliasokkal is elérhetők.
 - Fájlkezelő kereséssel, rendezéssel, mappák megnyitásával, fájlmegtekintéssel és letöltéssel, valamint mappák ZIP-letöltésével.
-- Képek, hangfájlok, szövegek és videók böngészős megtekintése/lejátszása; opcionális FFmpeg-alapú videóátalakítás.
+- Képek, hangfájlok, szövegek és videók böngészős megtekintése/lejátszása; opcionális FFmpeg-alapú videóátalakítás, amely tekerés után is szinkronban tartja a képet és a hangot.
 - Biztonsági HTTP-fejlécek, kapcsolatszám- és időkorlát, IP-nkénti kérés-/hibakorlát ismétlődéskor növekvő ideiglenes tiltással, útvonal-ellenőrzés, rejtett és érzékeny fájlok kizárása.
+
+## Újdonságok a v1.9-ben
+
+A v1.8-hoz képest az átalakított (ffmpeg-es) videólejátszás változott:
+
+- **Hangcsúszás javítása tekerés után:** az átalakított adatfolyamnál a videó másolódik, a hang AAC-re kódolódik. Tekeréskor a másolt videó csak a kért pozíció előtti kulcskockától tud indulni, a hang viszont a kért időponttól indult, ezért a stream eleje hang nélkül szaladhatott (akár egy teljes kulcskocka-távolságnyi, pl. 10 másodpercig), és az időkijelzés is eltért a valós képtől.
+- **Kulcskockára igazított tekerés:** a lejátszó az új `action=keyframe` végponttól kéri el a tényleges indulási időt, a szerver pedig onnan indítja az ffmpeg-et. A kép, a hang, az időkijelzés és a csúszka így egyezik. A csúszka egy kattintás után néhány másodpercet visszaugorhat a legközelebbi korábbi kulcskockára.
+- **Közös indulópont:** másolt videónál a hangot sem vágja pontosan a kért időpontra (`-noaccurate_seek`, kis ráhagyással), így a stream elején legfeljebb kb. 0,5 másodpercnyi hang hiányozhat a korábbi több másodperc helyett.
+- **Hosszú lejátszás:** a hang időbélyegekhez igazítása (`aresample`) védi a szinkront a lejátszás közbeni fokozatos elcsúszás ellen.
+- **Terheléskorlát:** egyszerre legfeljebb 2 kulcskocka-keresés fut; érvénytelen paraméterre a szerver 400-as hibát ad.
+
+A közvetlenül lejátszott videókat (átalakítás nélkül) és az újrakódolt videójú átalakítást a módosítás nem érinti.
 
 ## Újdonságok a v1.8-ban
 
@@ -38,13 +50,13 @@ A helyi (privát, loopback) címekre és a szerver saját publikus IP-jére a ko
 
 ## Mi változott a `webserver_gui.py`-hoz képest?
 
-- A v1.8 már valódi HTTPS-kiszolgáló TLS 1.2+-szal; saját vagy automatikus önaláírt tanúsítványt használ, a saját tanúsítványok frissítését újraindítás nélkül átveszi, és HTTPS/443 esetén HTTP → HTTPS átirányítást indíthat. Az önaláírt tanúsítvány szükség esetén induláskor újragenerálódik.
+- A v1.9 már valódi HTTPS-kiszolgáló TLS 1.2+-szal; saját vagy automatikus önaláírt tanúsítványt használ, a saját tanúsítványok frissítését újraindítás nélkül átveszi, és HTTPS/443 esetén HTTP → HTTPS átirányítást indíthat. Az önaláírt tanúsítvány szükség esetén induláskor újragenerálódik.
 - Új, alkalmazásszintű terhelés- és visszaéléskorlátok: IP-nkénti kérés-/hibaszámlálás és ideiglenes tiltás, egyidejű kapcsolatok, kérések és adatátvitel időkorlátai, párhuzamos ZIP-/videófeladatok korlátozása.
 - A fájlkezelő teljes fájlfát, keresést és rendezést kínál; a böngészőben képek, hangok, szövegek és videók is megnyithatók.
 - Opcionális `ffmpeg`/`ffprobe` videóelemzés és élő átalakítás került be, több hangsáv kiválasztásával; a ZIP-letöltés is adatfolyamban készül, nem a teljes archívum memóriába olvasásával.
-- A megosztások induláskor a `folders.txt` fájlból is betölthetők; a v1.8 alapértelmezett módja HTTPS/443 (a korábbi változat HTTP/80-at használt).
+- A megosztások induláskor a `folders.txt` fájlból is betölthetők; a v1.9 alapértelmezett módja HTTPS/443 (a korábbi változat HTTP/80-at használt).
 
-Az alapvető GUI, a mappamegosztás és aliasok, a rendszertálca, valamint a fájlkezelő és ZIP-letöltés a korábbi változatban is megtalálható volt; a v1.8 ezekre épít.
+Az alapvető GUI, a mappamegosztás és aliasok, a rendszertálca, valamint a fájlkezelő és ZIP-letöltés a korábbi változatban is megtalálható volt; a v1.9 ezekre épít.
 
 ## Követelmények
 
@@ -65,10 +77,10 @@ Az alapvető GUI, a mappamegosztás és aliasok, a rendszertálca, valamint a f�
    py -m pip install -r requirements.txt
    ```
 
-4. Indítsd el a v1.8-at:
+4. Indítsd el a v1.9-et:
 
    ```powershell
-   py webserver_gui_v1.8.py
+   py webserver_gui_v1.9.py
    ```
 
 5. Ellenőrizd a megosztott mappákat és a portot, válaszd ki a HTTP/HTTPS módot, majd kattints a **Start** gombra.
@@ -107,7 +119,7 @@ Ne tedd ki a szervert az internetre, ha nem érted és nem vállalod a [biztons�
 
 ## Opcionális videóátalakítás
 
-Az alkalmazás böngészős lejátszója a támogatott videókat közvetlenül játssza le. Ha egy videó kodekje vagy hangsávja nem támogatott, a szervergépen elérhető `ffmpeg` és `ffprobe` segítségével a program élő MP4-adatfolyamot készíthet; a hangsáv AAC-re alakítható. Nélkülük a közvetlen lejátszás továbbra is használható, de a böngésző által nem támogatott formátumok nem biztos, hogy megszólalnak vagy lejátszhatók.
+Az alkalmazás böngészős lejátszója a támogatott videókat közvetlenül játssza le. Ha egy videó kodekje vagy hangsávja nem támogatott, a szervergépen elérhető `ffmpeg` és `ffprobe` segítségével a program élő MP4-adatfolyamot készíthet; a hangsáv AAC-re alakítható. Tekerésnél a szerver a kért időpontot a megelőző videó-kulcskockára igazítja, hogy a kép és a hang szinkronban maradjon (a csúszka ilyenkor néhány másodpercet visszaugorhat). Nélkülük a közvetlen lejátszás továbbra is használható, de a böngésző által nem támogatott formátumok nem biztos, hogy megszólalnak vagy lejátszhatók.
 
 Helyezd az `ffmpeg.exe` és `ffprobe.exe` fájlokat a program/EXE mellé vagy a `%LOCALAPPDATA%\Webszerver\ffmpeg` mappába, illetve tedd mindkettőt a `PATH`-ra.
 
@@ -115,7 +127,7 @@ Helyezd az `ffmpeg.exe` és `ffprobe.exe` fájlokat a program/EXE mellé vagy a 
 
 ```powershell
 py -m pip install pyinstaller
-py -m PyInstaller --clean --onefile --noconsole --name Webszerver webserver_gui_v1.8.py
+py -m PyInstaller --clean --onefile --noconsole --name Webszerver webserver_gui_v1.9.py
 ```
 
 A kimenet a `dist\Webszerver.exe`. A `requirements.txt` függőségeit az EXE elkészítése előtt telepítsd ugyanazzal a Python-környezettel.
@@ -124,7 +136,7 @@ A kimenet a `dist\Webszerver.exe`. A `requirements.txt` függőségeit az EXE el
 
 ```text
 .
-├── webserver_gui_v1.8.py
+├── webserver_gui_v1.9.py
 ├── webserver_gui.py
 ├── requirements.txt
 ├── LICENSE
@@ -137,7 +149,7 @@ A kimenet a `dist\Webszerver.exe`. A `requirements.txt` függőségeit az EXE el
 └── screenshots/
 ```
 
-A `webserver_gui.py` a korábbi változat; a jelenlegi dokumentáció és az indítási példák a `webserver_gui_v1.8.py` fájlra vonatkoznak.
+A `webserver_gui.py` a korábbi változat; a jelenlegi dokumentáció és az indítási példák a `webserver_gui_v1.9.py` fájlra vonatkoznak.
 
 ## Licenc és közreműködés
 
@@ -146,7 +158,7 @@ A projekt MIT licenc alatt érhető el; részletek a [LICENSE](LICENSE) fájlban
 Szintaxisellenőrzés:
 
 ```powershell
-py -m py_compile webserver_gui_v1.8.py
+py -m py_compile webserver_gui_v1.9.py
 ```
 
 A repository nem tartalmaz automatikus hálózati integrációs teszteket; a működést külön, helyi és külső hálózatról is ellenőrizd.
