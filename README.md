@@ -1,13 +1,13 @@
-# Webszerver v1.9
+# Webszerver v1.10
 
 Grafikus, Python 3-alapú HTTP/HTTPS-fájlszerver Windowsra. A kiválasztott főmappát és tetszőleges számú további mappát teszi elérhetővé a helyi hálózaton vagy – megfelelő hálózati beállítások mellett – az internet felől.
 
-A v1.9 HTTPS-t, tanúsítványkezelést, megerősített kérés- és útvonalvédelmet (a lassú szkennerek és az ismert támadási útvonalak elleni ideiglenes IP-tiltással), valamint gazdagabb böngészős fájlkezelőt és opcionális videóátalakítást tartalmaz. A titkosított kapcsolat önmagában nem jelent felhasználói hitelesítést: az internetre publikált megosztott tartalmat nyilvánosnak kell tekinteni. Részletek: [Biztonsági tudnivalók](docs/SECURITY.md).
+A v1.10 HTTPS-t, tanúsítványkezelést, opcionális jelszavas védelmet, megerősített kérés- és útvonalvédelmet (a lassú szkennerek és az ismert támadási útvonalak elleni ideiglenes IP-tiltással), valamint gazdagabb böngészős fájlkezelőt és opcionális videóátalakítást tartalmaz. A titkosított kapcsolat önmagában nem jelent felhasználói hitelesítést: **jelszó beállítása nélkül** az internetre publikált megosztott tartalmat nyilvánosnak kell tekinteni. Ha a szerver az internetről is elérhető, a jelszavas védelem bekapcsolása erősen ajánlott. Részletek: [Biztonsági tudnivalók](docs/SECURITY.md).
 
 [Letöltés Windowsra (.exe)](https://github.com/benedeksebok/webserver/releases/)
 
 <p align="center">
-  <img src="screenshots/Webserver v1.6 screenshot.PNG" alt="Webserver v1.6 main window" width="49%"><br>
+  <img src="screenshots/Webserver v1.10 screenshot.PNG" alt="Webserver v1.10 main window" width="49%"><br>
   <img src="screenshots/video stream screenshot.png" alt="Webserver v1.5 video stream" width="49%"><br>
 </p>
 
@@ -16,6 +16,7 @@ A v1.9 HTTPS-t, tanúsítványkezelést, megerősített kérés- és útvonalvé
 - Sötét témájú, Tkinter-alapú grafikus kezelőfelület és Windows rendszertálca-ikon.
 - Publikus IP-cím lekérdezése több ellenőrzött HTTPS-szolgáltatástól, másolási lehetőséggel.
 - HTTP vagy HTTPS mód; HTTPS-en TLS 1.2 vagy újabb.
+- Opcionális jelszavas védelem: bejelentkezés nélkül egyetlen oldal, fájllista vagy fájl sem érhető el.
 - Saját TLS-tanúsítvány használata vagy automatikusan generált, önaláírt tanúsítvány.
 - Saját HTTPS-tanúsítványok megújításának figyelése és újratöltése szerver-újraindítás nélkül; az önaláírt tanúsítvány szükség esetén induláskor újragenerálódik.
 - HTTPS használatakor, 443-as porton automatikus HTTP → HTTPS átirányítás a 80-as porton.
@@ -23,6 +24,22 @@ A v1.9 HTTPS-t, tanúsítványkezelést, megerősített kérés- és útvonalvé
 - Fájlkezelő kereséssel, rendezéssel, mappák megnyitásával, fájlmegtekintéssel és letöltéssel, valamint mappák ZIP-letöltésével.
 - Képek, hangfájlok, szövegek és videók böngészős megtekintése/lejátszása; opcionális FFmpeg-alapú videóátalakítás, amely tekerés után is szinkronban tartja a képet és a hangot.
 - Biztonsági HTTP-fejlécek, kapcsolatszám- és időkorlát, IP-nkénti kérés-/hibakorlát ismétlődéskor növekvő ideiglenes tiltással, útvonal-ellenőrzés, rejtett és érzékeny fájlok kizárása.
+
+## Újdonságok a v1.10-ben
+
+A v1.9-hez képest a hozzáférés-védelem változott:
+
+- **Jelszavas védelem:** a főablak új **Jelszó: KI / BE** gombjával jelszó állítható be (legalább 8 karakter, kétszeri megadással), módosítható vagy kikapcsolható. A változás azonnal érvényes, a szervert nem kell újraindítani.
+- **Teljes lefedés:** bekapcsolt védelemnél bejelentkezés nélkül sem a főoldal, sem a fájlkezelő és a fájllisták, sem a fájlok, videók és ZIP-letöltések nem érhetők el, a további megosztásokat is beleértve. Kivétel csak a Let's Encrypt-ellenőrzés (`/.well-known/acme-challenge/`), a `favicon.ico` és a `robots.txt`.
+- **Belépőoldal:** a védett címek helyett bejelentkezési űrlap jelenik meg, sikeres belépés után a böngésző visszatér az eredetileg kért oldalra. Kijelentkezés: `/_kijelentkezes`.
+- **Tartós bejelentkezés:** a böngésző 30 napig bejelentkezve marad, a szerver újraindítása után is. Jelszócserekor minden korábbi bejelentkezés érvénytelenné válik.
+- **Biztonságos tárolás:** a jelszót a program nem tárolja, csak PBKDF2-SHA256 hash-ét (600 000 iteráció), a `%LOCALAPPDATA%\Webszerver\jelszo.json` fájlban, a megosztott mappákon kívül. A munkamenet-süti HMAC-aláírású, `HttpOnly`, `SameSite=Lax`, HTTPS-en `Secure` és `__Host-` előtagú. Sérült jelszófájl esetén a szerver zárva marad, amíg új jelszó nincs beállítva.
+- **Próbálgatás elleni védelem:** a hibás jelszavak a meglévő hibaszámlálóba számítanak, így ismételt próbálkozásnál az IP tiltásba kerül; egyszerre legfeljebb 2 jelszó-ellenőrzés fut. A belépés utáni visszairányítás csak saját, relatív útvonalra mehet (nincs open redirect).
+- **`robots.txt`:** bekapcsolt védelemnél a szerver `Disallow: /` tartalmú `robots.txt`-t ad, így a szabálykövető crawlerek nem indexelik az oldalt.
+- **Tiltás nyitott kapcsolaton:** a kitiltott IP már nyitva maradt kapcsolaton keresztül sem kap választ.
+- **Indítási napló:** a konzol induláskor jelzi, be van-e kapcsolva a jelszavas védelem, HTTP módban pedig figyelmeztet, hogy a jelszó titkosítatlanul utazik.
+
+A támadási mintázatú kérések (pl. `.git/config`, `wp-login.php`) bekapcsolt védelem mellett is azonnali tiltást kapnak. A védelem a helyi hálózatról érkező kérésekre is vonatkozik; a helyi címeket és a saját publikus IP-t a tiltás továbbra sem érinti.
 
 ## Újdonságok a v1.9-ben
 
@@ -50,13 +67,14 @@ A helyi (privát, loopback) címekre és a szerver saját publikus IP-jére a ko
 
 ## Mi változott a `webserver_gui.py`-hoz képest?
 
+- A v1.10 opcionális jelszavas védelemmel zárja le a teljes tartalmat bejelentkezés nélküli elérés elől.
 - A v1.9 már valódi HTTPS-kiszolgáló TLS 1.2+-szal; saját vagy automatikus önaláírt tanúsítványt használ, a saját tanúsítványok frissítését újraindítás nélkül átveszi, és HTTPS/443 esetén HTTP → HTTPS átirányítást indíthat. Az önaláírt tanúsítvány szükség esetén induláskor újragenerálódik.
 - Új, alkalmazásszintű terhelés- és visszaéléskorlátok: IP-nkénti kérés-/hibaszámlálás és ideiglenes tiltás, egyidejű kapcsolatok, kérések és adatátvitel időkorlátai, párhuzamos ZIP-/videófeladatok korlátozása.
 - A fájlkezelő teljes fájlfát, keresést és rendezést kínál; a böngészőben képek, hangok, szövegek és videók is megnyithatók.
 - Opcionális `ffmpeg`/`ffprobe` videóelemzés és élő átalakítás került be, több hangsáv kiválasztásával; a ZIP-letöltés is adatfolyamban készül, nem a teljes archívum memóriába olvasásával.
 - A megosztások induláskor a `folders.txt` fájlból is betölthetők; a v1.9 alapértelmezett módja HTTPS/443 (a korábbi változat HTTP/80-at használt).
 
-Az alapvető GUI, a mappamegosztás és aliasok, a rendszertálca, valamint a fájlkezelő és ZIP-letöltés a korábbi változatban is megtalálható volt; a v1.9 ezekre épít.
+Az alapvető GUI, a mappamegosztás és aliasok, a rendszertálca, valamint a fájlkezelő és ZIP-letöltés a korábbi változatban is megtalálható volt; a v1.9 és a v1.10 ezekre épít.
 
 ## Követelmények
 
@@ -77,13 +95,14 @@ Az alapvető GUI, a mappamegosztás és aliasok, a rendszertálca, valamint a f�
    py -m pip install -r requirements.txt
    ```
 
-4. Indítsd el a v1.9-et:
+4. Indítsd el a v1.10-et:
 
    ```powershell
-   py webserver_gui_v1.9.py
+   py webserver_gui_v1.10.py
    ```
 
 5. Ellenőrizd a megosztott mappákat és a portot, válaszd ki a HTTP/HTTPS módot, majd kattints a **Start** gombra.
+6. Internetes elérés esetén a **Jelszó: KI** gombbal állíts be jelszót. A beállítás megmarad, a következő indításkor nem kell újra megadni.
 
 HTTPS módban a program alapértelmezésben a 443-as portot használja, és automatikusan készít egy önaláírt tanúsítványt. A böngésző erre figyelmeztetést jelenít meg. Megbízható, saját tanúsítvány használatáról a [Konfigurációs útmutató](docs/CONFIGURATION.md) ír.
 
@@ -97,6 +116,9 @@ HTTPS és alapértelmezett port esetén:
 - `https://<IP>/fajlok.html` – a böngészős fájlkezelő.
 - `https://<IP>/<MAPPANÉV>/` – további megosztás útvonala.
 - `https://<IP>/<mappanév>.html` – a további megosztás fájlkezelő-aliasa.
+- `https://<IP>/_kijelentkezes` – kijelentkezés (bekapcsolt jelszavas védelemnél).
+
+Bekapcsolt jelszavas védelemnél bármelyik cím a bejelentkezési oldalt mutatja, amíg a böngésző nincs bejelentkezve; az űrlap a `/_bejelentkezes` címre küldi a jelszót.
 
 Más port esetén add meg a `:<PORT>` részt is. HTTP módban a címek `http://` sémával használhatók.
 
@@ -115,7 +137,7 @@ A helyi hálózaton kívüli eléréshez jellemzően szükséges:
 3. routeres porttovábbítás a gép helyi IP-címére;
 4. nyilvános WAN IP-cím. CGNAT vagy dupla NAT esetén a hagyományos porttovábbítás nem feltétlenül működik.
 
-Ne tedd ki a szervert az internetre, ha nem érted és nem vállalod a [biztonsági korlátozásokat](docs/SECURITY.md).
+Ne tedd ki a szervert az internetre jelszavas védelem nélkül, illetve ha nem érted és nem vállalod a [biztonsági korlátozásokat](docs/SECURITY.md). A jelszavas védelem HTTPS módban használandó: HTTP módban a jelszó titkosítatlanul utazik.
 
 ## Opcionális videóátalakítás
 
@@ -127,7 +149,7 @@ Helyezd az `ffmpeg.exe` és `ffprobe.exe` fájlokat a program/EXE mellé vagy a 
 
 ```powershell
 py -m pip install pyinstaller
-py -m PyInstaller --clean --onefile --noconsole --name Webszerver webserver_gui_v1.9.py
+py -m PyInstaller --clean --onefile --noconsole --name Webszerver webserver_gui_v1.10.py
 ```
 
 A kimenet a `dist\Webszerver.exe`. A `requirements.txt` függőségeit az EXE elkészítése előtt telepítsd ugyanazzal a Python-környezettel.
@@ -136,7 +158,7 @@ A kimenet a `dist\Webszerver.exe`. A `requirements.txt` függőségeit az EXE el
 
 ```text
 .
-├── webserver_gui_v1.9.py
+├── webserver_gui_v1.10.py
 ├── webserver_gui.py
 ├── requirements.txt
 ├── LICENSE
@@ -149,7 +171,7 @@ A kimenet a `dist\Webszerver.exe`. A `requirements.txt` függőségeit az EXE el
 └── screenshots/
 ```
 
-A `webserver_gui.py` a korábbi változat; a jelenlegi dokumentáció és az indítási példák a `webserver_gui_v1.9.py` fájlra vonatkoznak.
+A `webserver_gui.py` a korábbi változat; a jelenlegi dokumentáció és az indítási példák a `webserver_gui_v1.10.py` fájlra vonatkoznak.
 
 ## Licenc és közreműködés
 
@@ -158,7 +180,7 @@ A projekt MIT licenc alatt érhető el; részletek a [LICENSE](LICENSE) fájlban
 Szintaxisellenőrzés:
 
 ```powershell
-py -m py_compile webserver_gui_v1.9.py
+py -m py_compile webserver_gui_v1.10.py
 ```
 
 A repository nem tartalmaz automatikus hálózati integrációs teszteket; a működést külön, helyi és külső hálózatról is ellenőrizd.
