@@ -1,8 +1,8 @@
-# Webszerver v1.10
+# Webszerver v1.11
 
 Grafikus, Python 3-alapú HTTP/HTTPS-fájlszerver Windowsra. A kiválasztott főmappát és tetszőleges számú további mappát teszi elérhetővé a helyi hálózaton vagy – megfelelő hálózati beállítások mellett – az internet felől.
 
-A v1.10 HTTPS-t, tanúsítványkezelést, opcionális jelszavas védelmet, megerősített kérés- és útvonalvédelmet (a lassú szkennerek és az ismert támadási útvonalak elleni ideiglenes IP-tiltással), valamint gazdagabb böngészős fájlkezelőt és opcionális videóátalakítást tartalmaz. A titkosított kapcsolat önmagában nem jelent felhasználói hitelesítést: **jelszó beállítása nélkül** az internetre publikált megosztott tartalmat nyilvánosnak kell tekinteni. Ha a szerver az internetről is elérhető, a jelszavas védelem bekapcsolása erősen ajánlott. Részletek: [Biztonsági tudnivalók](docs/SECURITY.md).
+A v1.11 HTTPS-t, tanúsítványkezelést, opcionális jelszavas védelmet (amely a szerver publikus IP-címének megváltozásakor automatikusan kijelentkeztet mindenkit), megerősített kérés- és útvonalvédelmet (a lassú szkennerek és az ismert támadási útvonalak elleni ideiglenes IP-tiltással), valamint gazdagabb böngészős fájlkezelőt és opcionális videóátalakítást tartalmaz. A titkosított kapcsolat önmagában nem jelent felhasználói hitelesítést: **jelszó beállítása nélkül** az internetre publikált megosztott tartalmat nyilvánosnak kell tekinteni. Ha a szerver az internetről is elérhető, a jelszavas védelem bekapcsolása erősen ajánlott. Részletek: [Biztonsági tudnivalók](docs/SECURITY.md).
 
 [Letöltés Windowsra (.exe)](https://github.com/benedeksebok/webserver/releases/)
 
@@ -17,6 +17,7 @@ A v1.10 HTTPS-t, tanúsítványkezelést, opcionális jelszavas védelmet, meger
 - Publikus IP-cím lekérdezése több ellenőrzött HTTPS-szolgáltatástól, másolási lehetőséggel.
 - HTTP vagy HTTPS mód; HTTPS-en TLS 1.2 vagy újabb.
 - Opcionális jelszavas védelem: bejelentkezés nélkül egyetlen oldal, fájllista vagy fájl sem érhető el.
+- Automatikus kijelentkeztetés: ha a szerver publikus IP-címe megváltozik, minden meglévő bejelentkezés érvénytelenné válik, és mindenkinek újra be kell lépnie.
 - Saját TLS-tanúsítvány használata vagy automatikusan generált, önaláírt tanúsítvány.
 - Saját HTTPS-tanúsítványok megújításának figyelése és újratöltése szerver-újraindítás nélkül; az önaláírt tanúsítvány szükség esetén induláskor újragenerálódik.
 - HTTPS használatakor, 443-as porton automatikus HTTP → HTTPS átirányítás a 80-as porton.
@@ -24,6 +25,18 @@ A v1.10 HTTPS-t, tanúsítványkezelést, opcionális jelszavas védelmet, meger
 - Fájlkezelő kereséssel, rendezéssel, mappák megnyitásával, fájlmegtekintéssel és letöltéssel, valamint mappák ZIP-letöltésével.
 - Képek, hangfájlok, szövegek és videók böngészős megtekintése/lejátszása; opcionális FFmpeg-alapú videóátalakítás, amely tekerés után is szinkronban tartja a képet és a hangot.
 - Biztonsági HTTP-fejlécek, kapcsolatszám- és időkorlát, IP-nkénti kérés-/hibakorlát ismétlődéskor növekvő ideiglenes tiltással, útvonal-ellenőrzés, rejtett és érzékeny fájlok kizárása.
+
+## Újdonságok a v1.11-ben
+
+A v1.10-hez képest a munkamenet-kezelés változott:
+
+- **Kijelentkeztetés IP-váltáskor:** a program 2 percenként (`IP_WATCH_INTERVAL`) ellenőrzi a szerver publikus IP-címét. Ha az megváltozott, a munkamenet-süti aláírókulcsa újragenerálódik, így minden meglévő (akár 30 napos) bejelentkezés érvénytelenné válik, és a felhasználóknak újra meg kell adniuk a jelszót. Maga a jelszó nem változik. A konzol naplózza a változást (`régi IP -> új IP`).
+- **Téves riasztás elleni védelem:** az új IP-nek két egymást követő lekérdezésben egyeznie kell, mielőtt a program kijelentkeztet. Sikertelen vagy hibás lekérdezés (pl. „nem elérhető”) nem számít IP-változásnak.
+- **Újraindítást túlélő észlelés:** az utoljára megerősített IP a `jelszo.json` fájlban az új `ip` mezőben tárolódik, így az új IP-vel induló szerver is észleli a változást. Első indításkor, amikor még nincs rögzített IP, a program csak elmenti azt, és nem jelentkeztet ki senkit. A régi, `ip` mező nélküli fájl változtatás nélkül használható.
+- **Jelszócsere:** megőrzi a rögzített IP-t; jelszó nélküli módban az IP-figyelés nem csinál semmit.
+- **Saját IP kivétel frissítése:** a szerver saját publikus IP-je (hairpin NAT) IP-váltáskor is kikerül a kérés- és hibakorlát alól: az új IP kivétel lesz, és az esetleges tiltása feloldódik, a régi IP kivétele pedig megszűnik. Korábban ez csak induláskor történt meg, így IP-váltás után a saját új publikus IP is tiltásba futhatott.
+
+A böngészők a sütit az adott címhez (IP-hez) kötik, ezért ha a szervert IP-cím alapján éred el, az új címen a böngésző a régi sütit amúgy sem küldi el, és a belépőoldal jelenik meg. A v1.11 azt biztosítja, hogy a régi cím sütije akkor sem válik újra érvényessé, ha a szerver később visszakapja a korábbi IP-t.
 
 ## Újdonságok a v1.10-ben
 
@@ -67,6 +80,7 @@ A helyi (privát, loopback) címekre és a szerver saját publikus IP-jére a ko
 
 ## Mi változott a `webserver_gui.py`-hoz képest?
 
+- A v1.11 IP-változáskor automatikusan kijelentkeztet mindenkit.
 - A v1.10 opcionális jelszavas védelemmel zárja le a teljes tartalmat bejelentkezés nélküli elérés elől.
 - A v1.9 már valódi HTTPS-kiszolgáló TLS 1.2+-szal; saját vagy automatikus önaláírt tanúsítványt használ, a saját tanúsítványok frissítését újraindítás nélkül átveszi, és HTTPS/443 esetén HTTP → HTTPS átirányítást indíthat. Az önaláírt tanúsítvány szükség esetén induláskor újragenerálódik.
 - Új, alkalmazásszintű terhelés- és visszaéléskorlátok: IP-nkénti kérés-/hibaszámlálás és ideiglenes tiltás, egyidejű kapcsolatok, kérések és adatátvitel időkorlátai, párhuzamos ZIP-/videófeladatok korlátozása.
@@ -74,7 +88,7 @@ A helyi (privát, loopback) címekre és a szerver saját publikus IP-jére a ko
 - Opcionális `ffmpeg`/`ffprobe` videóelemzés és élő átalakítás került be, több hangsáv kiválasztásával; a ZIP-letöltés is adatfolyamban készül, nem a teljes archívum memóriába olvasásával.
 - A megosztások induláskor a `folders.txt` fájlból is betölthetők; a v1.9 alapértelmezett módja HTTPS/443 (a korábbi változat HTTP/80-at használt).
 
-Az alapvető GUI, a mappamegosztás és aliasok, a rendszertálca, valamint a fájlkezelő és ZIP-letöltés a korábbi változatban is megtalálható volt; a v1.9 és a v1.10 ezekre épít.
+Az alapvető GUI, a mappamegosztás és aliasok, a rendszertálca, valamint a fájlkezelő és ZIP-letöltés a korábbi változatban is megtalálható volt; a v1.9, a v1.10 és a v1.11 ezekre épít.
 
 ## Követelmények
 
@@ -95,10 +109,10 @@ Az alapvető GUI, a mappamegosztás és aliasok, a rendszertálca, valamint a f�
    py -m pip install -r requirements.txt
    ```
 
-4. Indítsd el a v1.10-et:
+4. Indítsd el a v1.11-et:
 
    ```powershell
-   py webserver_gui_v1.10.py
+   py webserver_gui_v1.11.py
    ```
 
 5. Ellenőrizd a megosztott mappákat és a portot, válaszd ki a HTTP/HTTPS módot, majd kattints a **Start** gombra.
@@ -118,7 +132,7 @@ HTTPS és alapértelmezett port esetén:
 - `https://<IP>/<mappanév>.html` – a további megosztás fájlkezelő-aliasa.
 - `https://<IP>/_kijelentkezes` – kijelentkezés (bekapcsolt jelszavas védelemnél).
 
-Bekapcsolt jelszavas védelemnél bármelyik cím a bejelentkezési oldalt mutatja, amíg a böngésző nincs bejelentkezve; az űrlap a `/_bejelentkezes` címre küldi a jelszót.
+Bekapcsolt jelszavas védelemnél bármelyik cím a bejelentkezési oldalt mutatja, amíg a böngésző nincs bejelentkezve; az űrlap a `/_bejelentkezes` címre küldi a jelszót. A szerver publikus IP-címének megváltozása után minden böngészőnek újra be kell jelentkeznie.
 
 Más port esetén add meg a `:<PORT>` részt is. HTTP módban a címek `http://` sémával használhatók.
 
@@ -149,7 +163,7 @@ Helyezd az `ffmpeg.exe` és `ffprobe.exe` fájlokat a program/EXE mellé vagy a 
 
 ```powershell
 py -m pip install pyinstaller
-py -m PyInstaller --clean --onefile --noconsole --name Webszerver webserver_gui_v1.10.py
+py -m PyInstaller --clean --onefile --noconsole --name Webszerver webserver_gui_v1.11.py
 ```
 
 A kimenet a `dist\Webszerver.exe`. A `requirements.txt` függőségeit az EXE elkészítése előtt telepítsd ugyanazzal a Python-környezettel.
@@ -158,7 +172,7 @@ A kimenet a `dist\Webszerver.exe`. A `requirements.txt` függőségeit az EXE el
 
 ```text
 .
-├── webserver_gui_v1.10.py
+├── webserver_gui_v1.11.py
 ├── webserver_gui.py
 ├── requirements.txt
 ├── LICENSE
@@ -171,7 +185,7 @@ A kimenet a `dist\Webszerver.exe`. A `requirements.txt` függőségeit az EXE el
 └── screenshots/
 ```
 
-A `webserver_gui.py` a korábbi változat; a jelenlegi dokumentáció és az indítási példák a `webserver_gui_v1.10.py` fájlra vonatkoznak.
+A `webserver_gui.py` a korábbi változat; a jelenlegi dokumentáció és az indítási példák a `webserver_gui_v1.11.py` fájlra vonatkoznak.
 
 ## Licenc és közreműködés
 
@@ -180,7 +194,7 @@ A projekt MIT licenc alatt érhető el; részletek a [LICENSE](LICENSE) fájlban
 Szintaxisellenőrzés:
 
 ```powershell
-py -m py_compile webserver_gui_v1.10.py
+py -m py_compile webserver_gui_v1.11.py
 ```
 
 A repository nem tartalmaz automatikus hálózati integrációs teszteket; a működést külön, helyi és külső hálózatról is ellenőrizd.
