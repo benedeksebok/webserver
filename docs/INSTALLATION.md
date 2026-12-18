@@ -1,6 +1,6 @@
 # Telepítés és indítás
 
-Az útmutató a `webserver_gui_v1.12.py` változathoz készült.
+Az útmutató a `webserver_gui_v1.13.py` változathoz készült.
 
 ## 1. Python telepítése
 
@@ -45,7 +45,7 @@ A `requirements.txt` tartalma:
 ## 4. Indítás
 
 ```powershell
-py webserver_gui_v1.12.py
+py webserver_gui_v1.13.py
 ```
 
 Alapértelmezett beállítások:
@@ -69,8 +69,9 @@ A naplóban megjelenik a publikus elérési cím, a betöltött tanúsítvány a
 ### Frissítés korábbi verzióról
 
 - A beállítások (`folders.txt`, jelszó, tanúsítványok) megmaradnak.
+- **v1.12-ről:** a bejelentkezések is megmaradnak. Ne legyen a megosztásokban `wp-content`, `wp-includes` vagy `wp-json` nevű mappa, mert a v1.13 ezeket támadási útvonalként kezeli (lásd [Biztonsági tudnivalók](SECURITY.md)).
 - **v1.11 vagy korábbi verzióról:** a munkamenet-süti formátuma megváltozott, ezért frissítés után mindenkinek újra be kell jelentkeznie.
-- Ha korábban `folders.txt` nélkül a programmappát osztottad meg, a v1.12 alapértelmezésként már a `www` almappát osztja meg. A korábbi viselkedéshez add meg a kívánt mappát a felületen vagy a `folders.txt` első sorában.
+- Ha korábban `folders.txt` nélkül a programmappát osztottad meg, a program a v1.12 óta alapértelmezésként már a `www` almappát osztja meg. A korábbi viselkedéshez add meg a kívánt mappát a felületen vagy a `folders.txt` első sorában.
 
 ## 6. Tanúsítvány és HTTPS
 
@@ -134,7 +135,7 @@ Indításkor a napló jelzi, hogy megtalálta-e. Videóátalakítás nélkül a 
 
 ```powershell
 py -m pip install pyinstaller
-py -m PyInstaller --clean --onefile --noconsole --name Webszerver webserver_gui_v1.12.py
+py -m PyInstaller --clean --onefile --noconsole --name Webszerver webserver_gui_v1.13.py
 ```
 
 Az EXE a `dist` mappába kerül. A `requirements.txt` csomagjait a PyInstaller build környezetében is telepítsd, különben az EXE-ből hiányozni fognak. Az opcionális ikonfájlok `webserver_icon.ico` és `webserver_icon.png` néven használhatók. Ha `.spec` fájlt használsz, abban is frissítsd a forrásfájl nevét.

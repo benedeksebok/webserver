@@ -1,6 +1,6 @@
 # Biztonsági tudnivalók
 
-Az útmutató a `webserver_gui_v1.12.py` változathoz készült.
+Az útmutató a `webserver_gui_v1.13.py` változathoz készült.
 
 ## Mire való a program?
 
@@ -65,7 +65,7 @@ A `jelszo.json` aláírókulcsával érvényes munkamenet-süti készíthető, e
 ## Fájl- és útvonalvédelem
 
 - A szerver minden kért útvonalat feloldja (szimbolikus linkek, Windows junction-ök), és ellenőrzi, hogy a megosztott gyökérkönyvtáron belül marad-e.
-- **Rejtett elemek:** a ponttal kezdődő (pl. `.git`, `.env`) és a Windows rejtett attribútumú elemek, a `.py`, `.pyw`, `.pyc`, `.spec`, `.env` és tanúsítvány-/kulcsfájlok, valamint a `folders.txt` és `certs` nevű elemek nem jelennek meg és nem tölthetők le. A v1.12 ezt a feloldott, valódi útvonal minden elemére is ellenőrzi, így a Windows rövid (8.3) nevei (pl. `GIT~1`) vagy szimbolikus linkek sem kerülhetik meg.
+- **Rejtett elemek:** a ponttal kezdődő (pl. `.git`, `.env`) és a Windows rejtett attribútumú elemek, a `.py`, `.pyw`, `.pyc`, `.spec`, `.env` és tanúsítvány-/kulcsfájlok, valamint a `folders.txt` és `certs` nevű elemek nem jelennek meg és nem tölthetők le. A program ezt (a v1.12 óta) a feloldott, valódi útvonal minden elemére is ellenőrzi, így a Windows rövid (8.3) nevei (pl. `GIT~1`) vagy szimbolikus linkek sem kerülhetik meg.
 - Windows-specifikus trükkök tiltva: alternatív adatfolyam (`fájl:stream`), eszköznevek (`CON`, `NUL`, `COM1` …), záró pont/szóköz, vezérlőkarakterek.
 - A könyvtárak közvetlen listázása tiltott; mappák tartalma csak a `fajlok.html` fájlkezelőn keresztül látható.
 - A szimbolikus linkek a fájlkezelőben és a ZIP-letöltésben nem jelennek meg.
@@ -104,7 +104,7 @@ A fájlkezelő oldala saját, szigorú CSP-vel (nonce-alapú szkriptengedéllyel
 | Párhuzamos ffprobe-elemzés / kulcskocka-keresés | 3 / 2 |
 | Párhuzamos fájlfa-olvasás | 2 (30 mp-es gyorsítótárral) |
 
-- **Támadási útvonalak** (pl. `cgi-bin`, `wp-login.php`, `phpmyadmin`, `.env`, `.git`, `../`) hibával végződő kérésnél azonnali tiltást váltanak ki.
+- **Támadási útvonalak** (pl. `cgi-bin`, `wp-login.php`, `phpmyadmin`, `.env`, `.git`, `../`, a v1.13 óta `wp-content`, `wp-includes` és `wp-json` is) hibával végződő kérésnél azonnali tiltást váltanak ki. Bekapcsolt jelszavas védelemnél a be nem jelentkezett kliens minden ilyen kérése hibával végződik, akkor is, ha létezik ilyen nevű mappa; ezért ne ossz meg ilyen nevű mappát.
 - A hivatkozó oldal (`Referer`) nélküli 403-as válaszok és a böngészők nyitva tartott, üres (keep-alive) kapcsolatainak időtúllépése nem számít bele a tiltási küszöbbe.
 - A **helyi (privát, loopback, link-local) címekre** és a szerver saját publikus IP-jére az IP-tiltás és az IP-nkénti korlátok nem vonatkoznak, hogy a saját hálózat ne zárhassa ki magát. A bejelentkezési korlát viszont rájuk is érvényes.
 - A tiltólista csak memóriában él; a program teljes újraindítása törli (a Stop/Start nem).

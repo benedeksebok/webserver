@@ -1,6 +1,6 @@
 # Hibaelhárítás
 
-Az útmutató a `webserver_gui_v1.12.py` változathoz készült. A legtöbb hiba okát a kezelőfelület naplója jelzi: érdemes a `HIBA`, `TILTÁS`, `BLOKKOLVA`, `BELÉPÉS` és `FIGYELEM` kezdetű sorokat keresni.
+Az útmutató a `webserver_gui_v1.13.py` változathoz készült. A legtöbb hiba okát a kezelőfelület naplója jelzi: érdemes a `HIBA`, `TILTÁS`, `BLOKKOLVA`, `BELÉPÉS` és `FIGYELEM` kezdetű sorokat keresni.
 
 ## A szerver nem indul el
 
@@ -40,11 +40,11 @@ netstat -ano | findstr :443
 
 Tünet: az oldal megjelenik, de üres vagy mozdulatlan, a böngésző konzoljában (F12) ilyen hibák láthatók: *„Blocked script execution … because the document's frame is sandboxed”*, illetve a külső betűtípus (pl. Google Fonts) betöltése blokkolva.
 
-Ok: az oldal szkript nélküli (sandboxolt) megtekintő nézetben nyílt meg. A v1.12-ben a fájlkezelő a `.html`/`.htm` fájlokat már a saját címükön nyitja meg (pl. `/Games/game_wall.html`), a régi `fajlok.html?action=view&item=…html` címek pedig oda irányítanak át.
+Ok: az oldal szkript nélküli (sandboxolt) megtekintő nézetben nyílt meg. A v1.12 óta a fájlkezelő a `.html`/`.htm` fájlokat már a saját címükön nyitja meg (pl. `/Games/game_wall.html`), a régi `fajlok.html?action=view&item=…html` címek pedig oda irányítanak át.
 
 Teendők:
 
-1. **Indítsd újra a programot teljesen** (tálcaikon → Kilépés, majd újraindítás); a Stop/Start nem tölti be a frissített kódot. EXE esetén az EXE-t a v1.12 forrásából újra kell építeni.
+1. **Indítsd újra a programot teljesen** (tálcaikon → Kilépés, majd újraindítás); a Stop/Start nem tölti be a frissített kódot. EXE esetén az EXE-t a v1.13 forrásából újra kell építeni.
 2. Frissítsd az oldalt a gyorsítótár nélkül (Ctrl+F5).
 3. Ha továbbra sem működik, nyisd meg az oldalt közvetlenül: `https://<cím>/<MAPPANÉV>/<oldal>.html`.
 
@@ -54,7 +54,7 @@ Ha az oldal képei, szkriptjei vagy adatfájljai 403-at kapnak, ellenőrizd, hog
 
 - **„Hibás jelszó.”** – Ellenőrizd a billentyűzetkiosztást és a Caps Lockot. Elfelejtett jelszó esetén a szervergépen a **Jelszó** gombbal állíts be újat.
 - **„Túl sok hibás próbálkozás.”** – Az adott IP-ről 15 percen belül 10 hibás jelszó érkezett, ezért a bejelentkezés 15 percig tiltva van (a helyi hálózatról is). Várj, vagy indítsd újra teljesen a programot (a Stop/Start nem elég).
-- **Minden böngésző kijelentkezett.** – Ez jelszócserekor, a **Kiléptetés** gomb használatakor, a szerver publikus IP-címének megváltozásakor és a v1.11-ről v1.12-re frissítéskor szándékos. Lépj be újra.
+- **Minden böngésző kijelentkezett.** – Ez jelszócserekor, a **Kiléptetés** gomb használatakor, a szerver publikus IP-címének megváltozásakor és a v1.11-ről vagy korábbi verzióról frissítéskor szándékos. Lépj be újra.
 - **Bejelentkezés után újra a belépőoldal jelenik meg.** – Ellenőrizd, hogy a böngésző engedélyezi-e a sütiket. HTTP és HTTPS között váltva újra be kell jelentkezni, mert a két mód külön sütit használ.
 - **„Senki nem tud bejelentkezni” a naplóban** – a `jelszo.json` sérült. Állíts be új jelszót a **Jelszó** gombbal.
 - **403 „Cross-site request refused”** – a bejelentkezési vagy kijelentkezési kérés idegen oldalról érkezett (pl. egy másik weboldalba ágyazott űrlapból). Nyisd meg közvetlenül a szerver címét.
@@ -66,6 +66,7 @@ Ha az oldal képei, szkriptjei vagy adatfájljai 403-at kapnak, ellenőrizd, hog
 - A tanúsítványfájl tartalmazza a teljes tanúsítványláncot (fullchain), ha a kibocsátó köztes tanúsítványt is kiadott; ennek hiányára a napló figyelmeztet.
 - Ellenőrizd a lejáratot és azt, hogy a tanúsítványhoz tartozik-e a privát kulcs.
 - Ha saját tanúsítvány nélkül használnád, nevezd át vagy helyezd át a hibás saját fájlpárt; a program ezután önaláírt tanúsítványt generál.
+- **„a kliens nem fogadta el a tanúsítványt” a naplóban** – önaláírt tanúsítványnál ez várható. Ha az üzenet szerint a tanúsítvány nem önaláírt, gyakran IP-címre csatlakozó szkenner vagy elavult kliens okozza. Ha a saját böngésződ is hibát jelez, a tanúsítványban szereplő domainnéven nyisd meg a szervert, és ellenőrizd a lejáratot és a tanúsítványláncot.
 - Győződj meg róla, hogy a `cryptography` telepítve van a programot futtató Python-környezetbe. PyInstaller EXE esetén a csomagot a build környezetében kell telepíteni, majd az EXE-t újra kell építeni.
 
 ## HTTPS/443 működik, de a HTTP-átirányítás nem
@@ -100,6 +101,7 @@ Ez akkor fordul elő, ha nem HTML-fájlt közvetlen URL-lel, hivatkozó oldal n�
 Ismétlődő hibás kérések (percenként 10 vagy óránként 20), támadási mintázatú kérések vagy hibás jelszavak után a nem helyi IP-cím ideiglenes tiltást kap (15 perc, ismétlődéskor egyre hosszabb, legfeljebb 6 óra). A kitiltott kliens kapcsolata válasz nélkül záródik.
 
 - Keresd a naplóban a `TILTÁS` és `BLOKKOLVA` sorokat.
+- Ha a `BLOKKOLVA` sorban egy saját mappád szerepel (pl. `wp-content`), nevezd át: az ilyen nevű útvonalakat a program támadásnak tekinti.
 - A tiltólista csak memóriában él: a program teljes újraindítása (tálcaikon → Kilépés, majd újraindítás) törli. A Stop/Start gomb nem elég.
 - A helyi hálózati címeket és a szerver saját publikus IP-jét a tiltás nem érinti.
 

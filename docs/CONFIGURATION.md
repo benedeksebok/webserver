@@ -1,6 +1,6 @@
 # Konfiguráció és URL-ek
 
-Az útmutató a `webserver_gui_v1.12.py` változathoz készült.
+Az útmutató a `webserver_gui_v1.13.py` változathoz készült.
 
 ## Kezelőfelület
 

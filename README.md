@@ -1,8 +1,8 @@
-# Webszerver v1.12
+# Webszerver v1.13
 
 Grafikus, Python 3-alapú HTTP/HTTPS-fájlszerver Windowsra. A kiválasztott főmappát és tetszőleges számú további mappát teszi elérhetővé a helyi hálózaton vagy – megfelelő hálózati beállítások mellett – az internet felől.
 
-A program HTTPS-t, tanúsítványkezelést, opcionális jelszavas védelmet, visszaélés elleni IP-korlátozást, böngészős fájlkezelőt és opcionális videóátalakítást tartalmaz. A v1.12 biztonsági kiadás: a fájlkiszolgálás, a munkamenet-kezelés és a terheléskorlátok több gyenge pontját javítja (részletek lent).
+A program HTTPS-t, tanúsítványkezelést, opcionális jelszavas védelmet, visszaélés elleni IP-korlátozást, böngészős fájlkezelőt és opcionális videóátalakítást tartalmaz. A v1.13 a WordPress-szkennerek azonnali tiltásával és pontosabb tanúsítvány-naplózással egészíti ki a v1.12 biztonsági javításait (részletek lent).
 
 A titkosított kapcsolat önmagában nem jelent felhasználói hitelesítést: **jelszó beállítása nélkül** az internetre publikált megosztott tartalmat nyilvánosnak kell tekinteni. Ha a szerver az internetről is elérhető, kapcsold be a jelszavas védelmet. Részletek: [Biztonsági tudnivalók](docs/SECURITY.md).
 
@@ -26,6 +26,15 @@ A titkosított kapcsolat önmagában nem jelent felhasználói hitelesítést: *
 - Fájlkezelő kereséssel, rendezéssel, mappák megnyitásával, fájlmegtekintéssel és letöltéssel, valamint mappák ZIP-letöltésével.
 - Képek, hangfájlok, szövegek és videók böngészős megtekintése/lejátszása; opcionális FFmpeg-alapú videóátalakítás, amely tekerés után is szinkronban tartja a képet és a hangot.
 - Védelmek: biztonsági HTTP-fejlécek, kapcsolatszám- és időkorlát (összesen és IP-nként), IP-nkénti kérés-/hibakorlát ismétlődéskor növekvő ideiglenes tiltással, támadási útvonalak azonnali tiltása, útvonal-ellenőrzés, rejtett és érzékeny fájlok kizárása.
+
+## Újdonságok a v1.13-ban
+
+- **WordPress-szkennerek azonnali tiltása:** a `wp-content`, `wp-includes` és `wp-json` útvonalak felkerültek a támadási mintalistára (a `wp-admin`, `wp-login.php` és `xmlrpc.php` már korábban is rajta volt). Bekapcsolt jelszavas védelemnél a be nem jelentkezett kliens már az első ilyen kérésért tiltást kap; korábban ezekre a bejelentkezési oldal (401) ment ki, ami nem számított hibának.
+- **Pontosabb tanúsítványüzenet:** ha egy kliens nem fogadja el a tanúsítványt, a napló megkülönbözteti az önaláírt és a saját (pl. Let's Encrypt) tanúsítványt. Korábban mindkét esetben az önaláírt tanúsítványra utalt.
+
+> **Megosztott mappák neve:** ne ossz meg `wp-content`, `wp-includes` vagy `wp-json` nevű mappát (almappaként se), mert a be nem jelentkezett látogatót már a megnyitása is kitiltja.
+
+> **Frissítés v1.12-ről:** a jelszó, a beállítások és a bejelentkezések megmaradnak.
 
 ## Újdonságok a v1.12-ben
 
@@ -67,10 +76,10 @@ A v1.11-hez képest a változások biztonsági javítások:
    py -m pip install -r requirements.txt
    ```
 
-4. Indítsd el a v1.12-t:
+4. Indítsd el a v1.13-at:
 
    ```powershell
-   py webserver_gui_v1.12.py
+   py webserver_gui_v1.13.py
    ```
 
 5. Ellenőrizd a megosztott mappákat (alapértelmezés: a program melletti `www` mappa, amelyet a program szükség esetén létrehoz) és a portot, válaszd ki a HTTP/HTTPS módot.
@@ -169,7 +178,7 @@ Hivatkozó formátumú fájlokat (HLS/m3u8-, concat-lejátszási lista) a progra
 
 ```powershell
 py -m pip install pyinstaller
-py -m PyInstaller --clean --onefile --noconsole --name Webszerver webserver_gui_v1.12.py
+py -m PyInstaller --clean --onefile --noconsole --name Webszerver webserver_gui_v1.13.py
 ```
 
 A kimenet a `dist\Webszerver.exe`. A `requirements.txt` függőségeit az EXE elkészítése előtt telepítsd ugyanazzal a Python-környezettel. Ha `.spec` fájlt használsz, abban is frissítsd a forrásfájl nevét.
@@ -178,7 +187,7 @@ A kimenet a `dist\Webszerver.exe`. A `requirements.txt` függőségeit az EXE el
 
 ```text
 .
-├── webserver_gui_v1.12.py
+├── webserver_gui_v1.13.py
 ├── webserver_gui.py
 ├── requirements.txt
 ├── LICENSE
@@ -191,10 +200,11 @@ A kimenet a `dist\Webszerver.exe`. A `requirements.txt` függőségeit az EXE el
 └── screenshots/
 ```
 
-A `webserver_gui.py` a korábbi változat; a jelenlegi dokumentáció és az indítási példák a `webserver_gui_v1.12.py` fájlra vonatkoznak.
+A `webserver_gui.py` a korábbi változat; a jelenlegi dokumentáció és az indítási példák a `webserver_gui_v1.13.py` fájlra vonatkoznak.
 
 ## Korábbi változások
 
+- **v1.12:** biztonsági kiadás; részletesen lásd fent, az [Újdonságok a v1.12-ben](#újdonságok-a-v112-ben) részben.
 - **v1.11:** automatikus kijelentkeztetés a szerver publikus IP-címének megváltozásakor (két egymást követő lekérdezéssel megerősítve, a `jelszo.json` `ip` mezőjében tárolva); a saját publikus IP kivétele IP-váltáskor is frissül.
 - **v1.10:** opcionális jelszavas védelem a teljes tartalomra, belépőoldal, HMAC-aláírású `HttpOnly`/`SameSite=Lax`/`__Host-` süti, PBKDF2-hash, `robots.txt`, tiltás nyitott kapcsolaton is.
 - **v1.9:** kulcskockára igazított tekerés az átalakított videóknál (`action=keyframe`), hangcsúszás javítása, `aresample` a hosszú lejátszás szinkronjáért.
@@ -208,7 +218,7 @@ A projekt MIT licenc alatt érhető el; részletek a [LICENSE](LICENSE) fájlban
 Szintaxisellenőrzés:
 
 ```powershell
-py -m py_compile webserver_gui_v1.12.py
+py -m py_compile webserver_gui_v1.13.py
 ```
 
 A repository nem tartalmaz automatikus hálózati integrációs teszteket; a működést külön, helyi és külső hálózatról is ellenőrizd.

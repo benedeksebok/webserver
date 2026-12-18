@@ -19,7 +19,12 @@ Funkciók:
 
 Exe készítése:
   py -m pip install -r requirements.txt   (pystray, Pillow, cryptography)
-  py -m PyInstaller --onefile --noconsole --name Webszerver webserver_gui_v1.12.py
+  py -m PyInstaller --onefile --noconsole --name Webszerver webserver_gui_v1.13.py
+
+v1.13 – javítások:
+  - a WordPress-szkennerek (wp-content, wp-json, wp-includes) azonnali tiltása
+  - az elutasított tanúsítvány naplóüzenete megkülönbözteti az önaláírt és a
+    megbízható tanúsítványt
 
 v1.12 – biztonsági javítások:
   - rejtett elemek ellenőrzése a feloldott (valódi) útvonalon is (Windows 8.3
@@ -37,7 +42,7 @@ v1.12 – biztonsági javítások:
   - HTTP/1.1 keep-alive; Tk-hívások csak a fő szálból
 """
 
-VERSION = "1.12"
+VERSION = "1.13"
 
 import hashlib
 import hmac
@@ -189,7 +194,8 @@ def is_tls_probe(handler) -> bool:
 # FIGYELEM: csak az URL útvonal-részét vizsgáljuk, a query-t nem: a fájlkezelő
 # a fájlneveket ott küldi (pl. ?action=view&item=Dal $(1).txt), azok szabályosak.
 _EXPLOIT_PATH = re.compile(
-    r"(?:^|/)(?:setup\.cgi|cgi-bin|boaform|hnap1|wp-admin|wp-login\.php|xmlrpc\.php"
+    r"(?:^|/)(?:setup\.cgi|cgi-bin|boaform|hnap1|wp-admin|wp-content"
+    r"|wp-includes|wp-json|wp-login\.php|xmlrpc\.php"
     r"|phpmyadmin|actuator|sdk/weblanguage|vendor/phpunit|\.env|\.git)(?:/|$)"
     r"|(?:^|/)\.\.(?:/|$)",
     re.IGNORECASE)
@@ -2966,8 +2972,11 @@ class SecureServer(ThreadingHTTPServer):
                                 if now - t > 120]:
                         del self._cert_notice[key]
             if notify:
-                log(f"{ip} - a böngésző nem fogadta el a tanúsítványt "
-                    "(önaláírt tanúsítványnál ez várható).")
+                # self.hsts: megbízható (nem önaláírt) tanúsítvány van betöltve
+                hint = ("a kiszolgált tanúsítvány nem önaláírt; gyakran IP-címre "
+                        "csatlakozó szkenner vagy elavult kliens okozza"
+                        if self.hsts else "önaláírt tanúsítványnál ez várható")
+                log(f"{ip} - a kliens nem fogadta el a tanúsítványt ({hint}).")
             return
         if isinstance(exc, (ConnectionError, socket.timeout,
                             ssl.SSLEOFError, ssl.SSLZeroReturnError)):
